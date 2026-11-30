@@ -1,26 +1,51 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi import APIRouter, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
 from src.database import DB
+from src.dependencies import parse_sorting
+from src.schemas import BulkDeleteRequest, Page, SelectOption
 from src.systems import repository as systems_repo
-from src.systems.dependencies import parse_order_by
 from src.systems.exceptions import (
     NoSystemsFoundError,
-    SystemNameConflictError,
+    SystemNameExistsError,
     SystemNotFoundError,
 )
 from src.systems.schemas import (
-    BulkDeleteRequest,
     System,
-    SystemListResponse,
-    SystemOrderBy,
     SystemRequest,
 )
 
 router = APIRouter(prefix="/systems")
+
+
+@router.get("")
+async def list_systems(
+    db: DB,
+    *,
+    search: str,
+    sorting: Annotated[str, Query()],
+    limit: Annotated[int, Query(ge=1, le=100)],
+    offset: Annotated[int, Query(ge=0)],
+) -> Page[System]:
+    parsed_sorting = parse_sorting(sorting, System)
+    systems = await systems_repo.list_systems(
+        db,
+        search=search,
+        sorting=parsed_sorting,
+        limit=limit,
+        offset=offset,
+    )
+    system_count = await systems_repo.get_system_count(db, search=search)
+
+    return Page(items=systems, total=system_count)
+
+
+@router.get("/options")
+async def list_system_options(db: DB) -> list[SelectOption]:
+    return await systems_repo.list_system_options(db)
 
 
 @router.post("")
@@ -29,11 +54,12 @@ async def create_system(
     *,
     request: SystemRequest,
 ) -> System:
-    existing = await systems_repo.get_system_by_name(db, request.name)
-    if existing:
-        raise SystemNameConflictError()
-
-    return await systems_repo.create_system(db, request)
+    try:
+        return await systems_repo.create_system(db, request)
+    except IntegrityError:
+        raise SystemNameExistsError() from None
+    except Exception:
+        raise
 
 
 @router.get("/{system_id}")
@@ -48,27 +74,6 @@ async def get_system(
     return system
 
 
-@router.get("")
-async def list_systems(
-    db: DB,
-    *,
-    q: str = "",
-    order_by: Annotated[list[SystemOrderBy], Depends(parse_order_by)],
-    limit: Annotated[int, Query(ge=1, le=100)],
-    offset: Annotated[int, Query(ge=0)],
-) -> SystemListResponse:
-    systems = await systems_repo.list_systems(
-        db,
-        search_query=q,
-        order_by=order_by,
-        limit=limit,
-        offset=offset,
-    )
-    system_count = await systems_repo.count_systems(db, search_query=q)
-
-    return SystemListResponse(items=systems, total=system_count)
-
-
 @router.patch("/{system_id}")
 async def update_system(
     db: DB,
@@ -79,7 +84,7 @@ async def update_system(
     try:
         updated = await systems_repo.update_system(db, system_id, request)
     except IntegrityError:
-        raise SystemNameConflictError() from None
+        raise SystemNameExistsError() from None
 
     if updated is None:
         raise SystemNotFoundError()
