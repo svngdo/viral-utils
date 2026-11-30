@@ -12,6 +12,16 @@ class NotFoundError(Exception):
         self.message = message
 
 
+class InvalidSortingExpression(Exception):
+    def __init__(self, expression: str = ""):
+        self.message = f"Invalid sorting expression: {expression}"
+
+
+class InvalidSortingColumn(Exception):
+    def __init__(self, column: str = ""):
+        self.message = f"Invalid sorting column: {column}"
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(ConflictError)
     async def conflict_error_handler(request: Request, exc: ConflictError):
@@ -25,4 +35,29 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
             content={"detail": exc.message},
+        )
+
+    @app.exception_handler(InvalidSortingExpression)
+    async def invalid_sorting_column_handler(
+        request: Request, exc: InvalidSortingExpression
+    ):
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": exc.message},
+        )
+
+    @app.exception_handler(InvalidSortingColumn)
+    async def invalid_sorting_column_handler(
+        request: Request, exc: InvalidSortingColumn
+    ):
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": exc.message},
+        )
+
+    @app.exception_handler(Exception)
+    async def exception_handler(request: Request, exc: Exception):
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"detail": "INTERAL SERVER ERROR"},
         )
