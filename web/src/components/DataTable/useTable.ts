@@ -5,15 +5,8 @@ import type {
 } from "@/components/DataTable/types";
 import { generatePageNumbers } from "@/components/DataTable/utils";
 
-type UseTableProps<T, M> = TableState<T> & {
-  pageData: T[];
-  totalItems: number;
-  getRowId?: (row: T, index: number) => string;
-  meta?: M;
-};
-
-export function useTable<T, M = undefined>({
-  pageData,
+export function useTable<T, M>({
+  data,
   totalItems,
   getRowId,
   meta,
@@ -34,7 +27,12 @@ export function useTable<T, M = undefined>({
   // Row Selection
   rowSelection,
   setRowSelection,
-}: UseTableProps<T, M>) {
+}: {
+  data: T[];
+  totalItems: number;
+  getRowId?: (row: T, index: number) => string;
+  meta?: M;
+} & TableState) {
   /**
    * Pagination
    * */
@@ -93,7 +91,7 @@ export function useTable<T, M = undefined>({
   /**
    * Sorting
    * */
-  function toggleSorting(sortId: ColumnSort<T>["id"]) {
+  function toggleSorting(sortId: ColumnSort["id"]) {
     // Check if sorting key exists
     setSorting((prev) => {
       const existing = prev.find((sort) => sort.id === sortId);
@@ -146,7 +144,7 @@ export function useTable<T, M = undefined>({
     return getRowId ? getRowId(row, index) : String(index);
   }
 
-  const pageRowIds = pageData.map(resolveRowId);
+  const pageRowIds = data.map(resolveRowId);
   const selectedIds = pageRowIds.filter((id) => rowSelection[id]);
   const isAllPageRowsSelected =
     pageRowIds.length > 0 && pageRowIds.every((id) => rowSelection[id]);
@@ -185,6 +183,10 @@ export function useTable<T, M = undefined>({
   }
 
   return {
+    data,
+    totalItems,
+    getRowId: resolveRowId,
+
     // Pagination
     pageIndex: pagination.pageIndex,
     pageSize: pagination.pageSize,
@@ -210,7 +212,7 @@ export function useTable<T, M = undefined>({
     // Row Selection
     rowSelection,
     setRowSelection,
-    clearSelection: clearRowSelection,
+    clearRowSelection,
     selectedIds,
     pageRowIds,
     isAllPageRowsSelected,
