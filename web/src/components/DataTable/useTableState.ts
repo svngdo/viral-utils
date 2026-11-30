@@ -6,23 +6,21 @@ import type {
 } from "@/components/DataTable/types";
 import { useDebounce } from "@/hooks/useDebounce";
 
-type UseTableStateProps<T> = {
-  defaultPagination?: PaginationState;
-  defaultSorting?: SortingState<T>;
-};
-
-export function useTableState<T>({
+export function useTableState({
   defaultPagination = {
     pageIndex: 0,
     pageSize: 10,
   },
   defaultSorting = [],
-}: UseTableStateProps<T> = {}) {
+}: {
+  defaultPagination?: PaginationState;
+  defaultSorting?: SortingState;
+}) {
   // Pagination
   const [pagination, setPagination] = useState<PaginationState>(defaultPagination);
 
   // Sorting
-  const [sorting, setSorting] = useState<SortingState<T>>(defaultSorting);
+  const [sorting, setSorting] = useState<SortingState>(defaultSorting);
 
   // Filtering
   const [search, setSearch] = useState("");

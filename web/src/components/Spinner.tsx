@@ -1,8 +1,9 @@
 type SpinnerProps = {
+  label?: string;
   size?: "sm" | "md" | "lg";
 };
 
-export function Spinner({ size = "md" }: SpinnerProps) {
+export function Spinner({ label = "Loading...", size = "md" }: SpinnerProps) {
   const sizes = {
     sm: "h-4 w-4 border-2",
     md: "h-6 w-6 border-2",
@@ -10,10 +11,14 @@ export function Spinner({ size = "md" }: SpinnerProps) {
   };
 
   return (
-    <span
-      role="status"
-      aria-label="Loading"
-      className={`inline-block animate-spin rounded-full border-solid border-current border-r-transparent ${sizes[size]}`}
-    />
+    <div className="flex items-center justify-center gap-2 py-6">
+      <div
+        className={[
+          "animate-spin rounded-full border-gray-300 border-t-blue-500",
+          sizes[size],
+        ].join(" ")}
+      />
+      <span>{label}</span>
+    </div>
   );
 }

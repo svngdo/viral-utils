@@ -1,54 +1,51 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { ReactNode } from "react";
+import type { useTable } from "@/components/DataTable/useTable";
+import type { useTableState } from "@/components/DataTable/useTableState";
 
-export type ColumnDef<T> = {
-  /** Unique column ID. Also used as the API sort key. */
-  id: string;
-
-  header: ReactNode | ((row: T) => ReactNode);
-  headerClassName?: string;
-
-  /** Access a property or derive a value from a row. */
-  accessorKey?: keyof T;
-  accessorFn?: (row: T) => unknown;
-
-  /** Custom cell renderer. Takes precedence over accessor. */
-  cell?: (row: T) => ReactNode;
-  cellClassName?: string;
-
-  /** Column functions */
-  sortable?: boolean;
-  width?: string;
-};
-
+/**
+ * State
+ */
 export type PaginationState = {
   pageIndex: number;
   pageSize: number;
 };
 
-export type ColumnSort<T> = {
-  id: keyof T;
+export type ColumnSort = {
+  id: string;
   desc: boolean;
 };
 
-export type SortingState<T> = ColumnSort<T>[];
+export type SortingState = ColumnSort[];
 
 export type RowSelectionState = Record<string, boolean>;
 
-export type TableState<T> = {
-  // Pagination
-  pagination: PaginationState;
-  setPagination: Dispatch<SetStateAction<PaginationState>>;
+/**
+ * Hook return types
+ */
+export type TableState = ReturnType<typeof useTableState>;
 
-  // Sorting
-  sorting: SortingState<T>;
-  setSorting: Dispatch<SetStateAction<SortingState<T>>>;
+export type Table<TData, TMeta = unknown> = ReturnType<typeof useTable<TData, TMeta>>;
 
-  // Filter
-  search: string;
-  setSearch: Dispatch<SetStateAction<string>>;
-  debouncedSearch: string;
+/**
+ * Columns
+ */
+export type HeaderContext<TData, TMeta = unknown> = {
+  table: Table<TData, TMeta>;
+  column: ColumnDef<TData, TMeta>;
+};
 
-  // Row Selection
-  rowSelection: RowSelectionState;
-  setRowSelection: Dispatch<SetStateAction<RowSelectionState>>;
+export type CellContext<TData, TMeta = unknown> = {
+  table: Table<TData, TMeta>;
+  row: TData;
+  column: ColumnDef<TData, TMeta>;
+};
+
+export type ColumnDef<TData, TMeta = unknown> = {
+  /** Unique column ID. Also used as the API sort key. */
+  id: string;
+  header?: ReactNode | ((ctx: HeaderContext<TData, TMeta>) => ReactNode);
+  headerClassName?: string;
+  cell?: (ctx: CellContext<TData, TMeta>) => ReactNode;
+  cellClassName?: string;
+  sortable?: boolean;
 };
