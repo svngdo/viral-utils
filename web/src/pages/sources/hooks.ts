@@ -11,7 +11,6 @@ import {
   fetchSources,
   updateSource,
 } from "@/pages/sources/api";
-import type { Source } from "@/pages/sources/types";
 
 const QUERY_KEYS = ["sources"];
 
@@ -20,7 +19,7 @@ function useInvalidateSources() {
   return () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
 }
 
-export function useSourcesQuery(tableState: TableState<Source>) {
+export function useSourcesQuery(tableState: TableState) {
   const { pagination, sorting, debouncedSearch } = tableState;
 
   return useQuery({
@@ -39,7 +38,7 @@ export function useCreateSource() {
   });
 }
 
-export function useEditSystem() {
+export function useUpdateSource() {
   const invalidateSources = useInvalidateSources();
 
   return useMutation({
