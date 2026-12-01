@@ -45,8 +45,6 @@ export function SourcesPage() {
     ...tableState,
   });
 
-  console.log(table.sorting);
-
   return (
     <Page>
       <PageHeader>

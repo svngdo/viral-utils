@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CreateSourceDialog } from "@/pages/sources/CreateSourceDialog";
 import type { Source } from "@/pages/sources/types";
 
 export type DialogState =
@@ -15,8 +16,8 @@ export function SourceDialogs({
   onClose: () => void;
 }) {
   switch (dialog?.type) {
-    // case "create":
-    //   return <CreateSourceDialog onClose={onClose} />;
+    case "create":
+      return <CreateSourceDialog onClose={onClose} />;
     // case "edit":
     //   return <EditSourceDialog sourceToEdit={dialog.source} onClose={onClose} />;
     // case "delete":

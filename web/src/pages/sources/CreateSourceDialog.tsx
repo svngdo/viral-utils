@@ -8,7 +8,9 @@ import {
   DialogTitle,
 } from "@/components/Dialog";
 import { ErrorText } from "@/components/ErrorText";
+import { Input } from "@/components/Input";
 import { Spinner } from "@/components/Spinner";
+import { Textarea } from "@/components/Textarea";
 import {
   DEFAULT_SOURCE_FORM_DATA,
   DEFAULT_SOURCE_FORM_ERRORS,
@@ -18,11 +20,7 @@ import type { SourceFormData, SourceFormError } from "@/pages/sources/types";
 import { SystemSelect } from "@/pages/systems/SystemSelect";
 import type {} from "@/pages/systems/types";
 
-type CreateDialogProps = {
-  onClose: () => void;
-};
-
-export function CreateDialog({ onClose }: CreateDialogProps) {
+export function CreateSourceDialog({ onClose }: { onClose: () => void }) {
   const [systemId, setSystemId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<SourceFormData>({
@@ -44,12 +42,14 @@ export function CreateDialog({ onClose }: CreateDialogProps) {
     setFormErrors((prev) => ({ ...prev, [name]: "" }));
   }
 
-  // function validateFormData(data: SourceFormData): SourceFormError {
-  //   return {
-  //     name: data.name.trim().length < 2 ? "Name must be at least 2 characters" : "",
-  //     description: "",
-  //   };
-  // }
+  function validateFormData(data: SourceFormData): SourceFormError {
+    return {
+      externalId: data.externalId.trim().length < 0 ? "External ID could not be empty" : "",
+      systemId: data.systemId === "" ? "Please select "
+      name: data.name.trim().length < 2 ? "Name must be at least 2 characters" : "",
+      description: "",
+    };
+  }
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     // e.preventDefault();
@@ -81,7 +81,21 @@ export function CreateDialog({ onClose }: CreateDialogProps) {
         <DialogContent>
           <fieldset className="space-y-4" disabled={isPending}>
             <SystemSelect value={String(systemId)} onChange={setSystemId} />
-            {/* 
+
+            {/* id: string;
+  systemId: string;
+  platform: string;
+  externalId: string;
+  nameOriginal: string;
+  nameTranslated: string;
+  url: string;
+  topic: string;
+  niche: string;
+  note: string;
+  lastFetched: string;
+  createdAt: string;
+  updatedAt: string; */}
+
             <Input
               label="Name"
               name="name"
@@ -98,7 +112,7 @@ export function CreateDialog({ onClose }: CreateDialogProps) {
               rows={3}
               value={formData.description}
               onChange={handleChange}
-            /> */}
+            />
 
             {isPending && <Spinner label="Saving system..." />}
             {error && <ErrorText message={error.message} />}
