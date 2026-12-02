@@ -1,14 +1,16 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
+import { AppLayout } from "@/components/AppLayout";
 import { SourcesPage } from "@/pages/sources/SourcesPage";
 import { SystemsPage } from "@/pages/systems/SystemsPage";
 
 export const router = createBrowserRouter([
   {
-    path: "/systems",
-    children: [{ index: true, Component: SystemsPage }],
-  },
-  {
-    path: "/sources",
-    children: [{ index: true, Component: SourcesPage }],
+    path: "/",
+    Component: AppLayout,
+    children: [
+      { index: true, loader: () => redirect("/systems") },
+      { path: "systems", Component: SystemsPage },
+      { path: "sources", Component: SourcesPage },
+    ],
   },
 ]);

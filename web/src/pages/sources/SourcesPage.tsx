@@ -13,6 +13,7 @@ import {
 } from "@/components/Page";
 import { columns, type SourceMeta } from "@/pages/sources/columns";
 import { useSourcesQuery } from "@/pages/sources/hooks";
+import { SourceDialogs, useSourceDialogs } from "@/pages/sources/SourceDialogs";
 import { SourcesToolbar } from "@/pages/sources/SourcesToolbar";
 import type { Source } from "@/pages/sources/types";
 import { useSystemOptions } from "@/pages/systems/hooks";
@@ -35,26 +36,30 @@ export function SourcesPage() {
   const sources = data?.items ?? [];
   const totalSources = data?.total ?? 0;
 
+  const dialogs = useSourceDialogs();
+
   const table = useTable<Source, SourceMeta>({
     data: sources,
     totalItems: totalSources,
     getRowId: (row: Source) => row.id,
     meta: {
+      onEdit: dialogs.openEdit,
+      onDelete: (source: Source) => dialogs.openDelete([source.id]),
       getSystemName: (systemId: string) => systemNames.get(systemId),
     },
     ...tableState,
   });
-
-  console.log(table.sorting);
 
   return (
     <Page>
       <PageHeader>
         <PageTitle>Sources</PageTitle>
         <PageActions>
-          <Button variant="default" onClick={() => {}}>
-            Add Source
-          </Button>
+          {!error && (
+            <Button variant="default" onClick={dialogs.openCreate}>
+              Add Source
+            </Button>
+          )}
         </PageActions>
       </PageHeader>
 
@@ -67,17 +72,17 @@ export function SourcesPage() {
               search={table.search}
               onSeachChange={table.setSearch}
               selectedCount={table.selectedIds.length}
-              onDeleteSelected={() => {}}
+              onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
             />
 
-            <DataTable table={table} columns={columns} />
+            <DataTable table={table} columns={columns} isLoading={isPending} />
 
             {!isPending && <DataTablePagination table={table} />}
           </>
         )}
       </PageContent>
 
-      {/* <SourceDialogs dialog={dialogs.dialog} onClose={dialogs.close} /> */}
+      <SourceDialogs dialog={dialogs.dialog} onClose={dialogs.close} />
     </Page>
   );
 }
