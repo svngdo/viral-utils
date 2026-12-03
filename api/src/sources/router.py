@@ -37,7 +37,7 @@ async def list_sources(
     )
     source_count = await sources_repo.get_source_count(db, search=search)
 
-    return Page(items=sources, total=source_count)
+    return Page(page_items=sources, total_items=source_count)
 
 
 @router.post("")

@@ -21,12 +21,14 @@ def upgrade() -> None:
     """Upgrade schema."""
     op.execute("""
         CREATE TABLE IF NOT EXISTS systems (
-            id          TEXT,
-            name        TEXT NOT NULL,
-            description TEXT,
-            search_text TEXT,
-            created_at  TEXT NOT NULL,
-            updated_at  TEXT NOT NULL,
+            id                  TEXT,
+            name                TEXT NOT NULL,
+            name_sort           TEXT NOT NULL,
+            description         TEXT,
+            description_sort    TEXT,
+            search_text         TEXT,
+            created_at          TEXT NOT NULL,
+            updated_at          TEXT NOT NULL,
 
             PRIMARY KEY (id),
             UNIQUE (name COLLATE NOCASE)
@@ -36,4 +38,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.execute("DROP TABLE systems")
+    op.execute("DROP TABLE IF EXISTS systems")

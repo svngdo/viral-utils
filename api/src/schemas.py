@@ -18,8 +18,8 @@ class BaseSchema(BaseModel):
 
 
 class Page[T](BaseSchema):
-    items: list[T]
-    total: int
+    page_items: list[T]
+    total_items: int
 
 
 class ColumnSort(BaseSchema):

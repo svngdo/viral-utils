@@ -9,7 +9,25 @@ from src.systems.schemas import (
     System,
     SystemRequest,
 )
-from src.utils.text import build_search_text
+from src.utils.text import normalize_text
+
+_SORT_COLUMN_MAP = {
+    "name": "name_sort",
+    "description": "description_sort",
+}
+
+
+def build_system_search_text(
+    system_id: str,
+    data: SystemRequest,
+):
+    return normalize_text(
+        [
+            system_id,
+            data.name,
+            data.description,
+        ]
+    )
 
 
 async def list_systems(
@@ -19,9 +37,12 @@ async def list_systems(
     limit: int,
     offset: int,
 ) -> list[System]:
-    order_by = (", ").join(
-        [f"{order.id} {'DESC' if order.desc else 'ASC'}" for order in sorting]
-    )
+    order_clauses = [
+        f"{_SORT_COLUMN_MAP.get(order.id, order.id)} {'DESC' if order.desc else 'ASC'} NULLS LAST"
+        for order in sorting
+    ]
+    order_clauses.append("id ASC")
+    order_by = ", ".join(order_clauses)
 
     result = await db.execute(
         text(f"""
@@ -34,12 +55,12 @@ async def list_systems(
                 updated_at
             FROM systems
             WHERE search_text LIKE :search
-            ORDER BY {order_by}, id ASC
+            ORDER BY {order_by}
             LIMIT :limit
             OFFSET :offset
          """),
         {
-            "search": f"%{build_search_text([search])}%",
+            "search": f"%{normalize_text([search])}%",
             "limit": limit,
             "offset": offset,
         },
@@ -55,7 +76,7 @@ async def list_system_options(db: AsyncConnection) -> list[SelectOption]:
         text("""
             SELECT id, name
             FROM systems
-            ORDER BY name ASC
+            ORDER BY name_sort ASC, id ASC
         """)
     )
 
@@ -68,13 +89,9 @@ async def create_system(
     data: SystemRequest,
 ) -> System:
     system_id = str(uuid4())
-    search_text = build_search_text(
-        [
-            system_id,
-            data.name,
-            data.description,
-        ]
-    )
+    name_sort = normalize_text([data.name])
+    description_sort = normalize_text([data.description]) if data.description else None
+    search_text = build_system_search_text(system_id, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -82,7 +99,9 @@ async def create_system(
             INSERT INTO systems (
                 id,
                 name,
+                name_sort,
                 description,
+                description_sort,
                 search_text,
                 created_at,
                 updated_at
@@ -90,7 +109,9 @@ async def create_system(
             VALUES (
                 :id,
                 :name,
+                :name_sort,
                 :description,
+                :description_sort,
                 :search_text,
                 :created_at,
                 :updated_at
@@ -106,7 +127,9 @@ async def create_system(
         {
             "id": system_id,
             "name": data.name,
+            "name_sort": name_sort,
             "description": data.description,
+            "description_sort": description_sort,
             "search_text": search_text,
             "created_at": now,
             "updated_at": now,
@@ -149,7 +172,7 @@ async def get_system_count(db: AsyncConnection, search: str) -> int:
             FROM systems
             WHERE search_text LIKE :search_query
         """),
-        {"search_query": f"%{build_search_text([search])}%"},
+        {"search_query": f"%{normalize_text([search])}%"},
     )
 
     return result.scalar_one()
@@ -160,14 +183,19 @@ async def update_system(
     system_id: UUID,
     data: SystemRequest,
 ) -> System | None:
-    search_text = build_search_text([str(system_id), data.name, data.description])
+    system_id_str = str(system_id)
+    name_sort = normalize_text([data.name])
+    description_sort = normalize_text([data.description]) if data.description else None
+    search_text = build_system_search_text(system_id_str, data)
 
     result = await db.execute(
         text("""
             UPDATE systems
             SET
                 name = :name,
+                name_sort = :name_sort,
                 description = :description,
+                description_sort = :description_sort,
                 search_text = :search_text,
                 updated_at = :updated_at
             WHERE
@@ -181,9 +209,11 @@ async def update_system(
                 updated_at
         """),
         {
-            "id": str(system_id),
+            "id": system_id_str,
             "name": data.name,
+            "name_sort": name_sort,
             "description": data.description,
+            "description_sort": description_sort,
             "search_text": search_text,
             "updated_at": datetime.now(UTC).isoformat(),
         },

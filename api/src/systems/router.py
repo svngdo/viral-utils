@@ -40,7 +40,7 @@ async def list_systems(
     )
     system_count = await systems_repo.get_system_count(db, search=search)
 
-    return Page(items=systems, total=system_count)
+    return Page(page_items=systems, total_items=system_count)
 
 
 @router.get("/options")
