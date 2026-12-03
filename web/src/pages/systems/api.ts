@@ -3,26 +3,24 @@ import { api } from "@/lib/api";
 import type { Page, SelectOption } from "@/lib/types";
 import type { System, SystemFormData } from "@/pages/systems/types";
 
-export async function fetchSystems({
-  pagination,
-  sorting,
-  search,
-}: {
+export async function getSystems(params: {
   pagination: PaginationState;
   sorting: SortingState;
   search: string;
 }): Promise<Page<System>> {
   return await api<Page<System>>("/systems", {
     params: {
-      search,
-      sorting: sorting.map(({ id, desc }) => `${id}${desc ? " desc" : ""}`).join(","),
-      limit: pagination.pageSize,
-      offset: pagination.pageIndex * pagination.pageSize,
+      search: params.search,
+      sorting: params.sorting
+        .map(({ id, desc }) => `${id}${desc ? " desc" : ""}`)
+        .join(","),
+      limit: params.pagination.pageSize,
+      offset: params.pagination.pageIndex * params.pagination.pageSize,
     },
   });
 }
 
-export async function fetchSystemOptions(): Promise<SelectOption[]> {
+export async function getSystemOptions(): Promise<SelectOption[]> {
   return await api<SelectOption[]>("/systems/options", { method: "GET" });
 }
 

@@ -17,25 +17,13 @@ import { SystemsToolbar } from "@/pages/systems/SystemsToolbar";
 import type { System } from "@/pages/systems/types";
 
 export function SystemsPage() {
-  const tableState = useTableState({
-    defaultSorting: [
-      {
-        id: "updatedAt",
-        desc: true,
-      },
-    ],
-  });
-
+  const tableState = useTableState();
   const { data, isPending, error } = useSystemsQuery(tableState);
-
-  const systems = data?.items ?? [];
-  const totalSystems = data?.total ?? 0;
-
   const dialogs = useSystemDialogs();
 
   const table = useTable<System, SystemsMeta>({
-    data: systems,
-    totalItems: totalSystems,
+    data: data?.pageItems ?? [],
+    totalItems: data?.totalItems ?? 0,
     getRowId: (row: System) => row.id,
     meta: {
       onEdit: dialogs.openEdit,
@@ -69,7 +57,11 @@ export function SystemsPage() {
               onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
             />
 
-            <DataTable table={table} columns={columns} />
+            <DataTable
+              table={table}
+              columns={columns}
+              onRowDoubleClick={dialogs.openEdit}
+            />
 
             {!isPending && <DataTablePagination table={table} />}
           </>

@@ -1,4 +1,4 @@
-import { TableHeader } from "@/components/DataTable/TableHeader";
+import { DataTableHeader } from "@/components/DataTable/DataTableHeader";
 import type { ColumnDef, Table } from "@/components/DataTable/types";
 import { Spinner } from "@/components/Spinner";
 
@@ -8,14 +8,20 @@ export function DataTable<TData, TMeta>({
   isLoading,
   loadingMessage,
   emptyMessage = "No results.",
+  onRowDoubleClick,
 }: {
   table: Table<TData, TMeta>;
   columns: ColumnDef<TData, TMeta>[];
   isLoading?: boolean;
   loadingMessage?: string;
   emptyMessage?: string;
+  onRowDoubleClick?: (row: TData) => void;
 }) {
   const rows = table.data;
+
+  function stopPropagation(e: React.SyntheticEvent) {
+    e.stopPropagation();
+  }
 
   return (
     <div className="w-full overflow-x-auto">
@@ -29,7 +35,7 @@ export function DataTable<TData, TMeta>({
         <thead className="border-b border-gray-200">
           <tr>
             {columns.map((column) => (
-              <TableHeader key={column.id} table={table} column={column} />
+              <DataTableHeader key={column.id} table={table} column={column} />
             ))}
           </tr>
         </thead>
@@ -43,12 +49,26 @@ export function DataTable<TData, TMeta>({
             <FullRow colSpan={columns.length}>{emptyMessage}</FullRow>
           ) : (
             rows.map((row, index) => (
-              <tr key={table.getRowId(row, index)}>
-                {columns.map((col) => (
-                  <td key={col.id} className={col.cellClassName}>
-                    {typeof col.cell === "function"
-                      ? col.cell({ table, row, column: col })
-                      : col.cell}
+              <tr
+                key={table.getRowId(row, index)}
+                className={[
+                  "hover:bg-gray-50",
+                  onRowDoubleClick && "cursor-pointer select-none",
+                ].join(" ")}
+                onDoubleClick={() => onRowDoubleClick?.(row)}
+              >
+                {columns.map((column) => (
+                  <td
+                    key={column.id}
+                    className={[
+                      column.cellClassName,
+                      column.interactive && "cursor-default",
+                    ].join(" ")}
+                    onDoubleClick={column.interactive ? stopPropagation : undefined}
+                  >
+                    {typeof column.cell === "function"
+                      ? column.cell({ table, row, column })
+                      : column.cell}
                   </td>
                 ))}
               </tr>

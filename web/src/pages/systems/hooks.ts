@@ -8,8 +8,8 @@ import type { TableState } from "@/components/DataTable/types";
 import {
   createSystem,
   deleteSystems,
-  fetchSystemOptions,
-  fetchSystems,
+  getSystemOptions,
+  getSystems,
   updateSystem,
 } from "@/pages/systems/api";
 
@@ -25,7 +25,7 @@ export function useSystemsQuery(tableState: TableState) {
 
   return useQuery({
     queryKey: [...QUERY_KEYS, pagination, sorting, debouncedSearch],
-    queryFn: () => fetchSystems({ pagination, sorting, search: debouncedSearch }),
+    queryFn: () => getSystems({ pagination, sorting, search: debouncedSearch }),
     placeholderData: keepPreviousData,
   });
 }
@@ -33,7 +33,7 @@ export function useSystemsQuery(tableState: TableState) {
 export function useSystemOptions() {
   return useQuery({
     queryKey: ["systems", "options"],
-    queryFn: fetchSystemOptions,
+    queryFn: getSystemOptions,
   });
 }
 

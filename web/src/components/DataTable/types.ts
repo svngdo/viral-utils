@@ -48,4 +48,5 @@ export type ColumnDef<TData, TMeta = unknown> = {
   cell?: (ctx: CellContext<TData, TMeta>) => ReactNode;
   cellClassName?: string;
   sortable?: boolean;
+  interactive?: boolean;
 };

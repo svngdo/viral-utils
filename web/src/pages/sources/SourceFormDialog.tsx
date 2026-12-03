@@ -11,11 +11,12 @@ import { ErrorText } from "@/components/ErrorText";
 import { Input } from "@/components/Input";
 import { Spinner } from "@/components/Spinner";
 import { Textarea } from "@/components/Textarea";
-import { DEFAULT_SOURCE_FORM_ERRORS } from "@/pages/sources/constants";
-import type {
-  SourceFormData,
-  SourceFormError,
-  SourceFormValues,
+import { toFieldErrors } from "@/lib/zod";
+import {
+  type SourceFormData,
+  type SourceFormError,
+  type SourceFormValues,
+  sourceFormSchema,
 } from "@/pages/sources/types";
 import { SystemSelect } from "@/pages/systems/SystemSelect";
 
@@ -31,33 +32,6 @@ type SourceFormDialogProps = {
   onClose: () => void;
 };
 
-// Validates required fields client-side before sending the request.
-// Returns an error map matching SourceFormValues keys ("" means valid).
-function validateFormData(values: SourceFormValues): SourceFormError {
-  return {
-    ...DEFAULT_SOURCE_FORM_ERRORS,
-    platform: values.platform.trim() ? "" : "Platform is required",
-    externalId: values.externalId.trim() ? "" : "External ID is required",
-  };
-}
-
-// Converts controlled string inputs ("" for empty) into the API payload,
-// trimming whitespace and normalizing empty optional fields to `null`.
-function toPayload(values: SourceFormValues): SourceFormData {
-  const optional = (value: string) => value.trim() || null;
-
-  return {
-    systemId: optional(values.systemId),
-    platform: values.platform.trim(),
-    externalId: values.externalId.trim(),
-    nameOriginal: optional(values.nameOriginal),
-    nameTranslated: optional(values.nameTranslated),
-    topic: optional(values.topic),
-    niche: optional(values.niche),
-    note: optional(values.note),
-  };
-}
-
 export function SourceFormDialog({
   title,
   initialValues,
@@ -69,15 +43,13 @@ export function SourceFormDialog({
 }: SourceFormDialogProps) {
   // Keep all inputs as strings so React inputs remain controlled.
   const [formValues, setFormValues] = useState<SourceFormValues>(initialValues);
-  const [formErrors, setFormErrors] = useState<SourceFormError>({
-    ...DEFAULT_SOURCE_FORM_ERRORS,
-  });
+  const [formErrors, setFormErrors] = useState<SourceFormError>({});
 
   function updateField(name: keyof SourceFormValues, value: string) {
     // Clear previous server error as soon as the user edits any field.
     if (error) resetError();
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    setFormErrors((prev) => ({ ...prev, [name]: "" }));
+    setFormErrors({});
   }
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
@@ -89,13 +61,14 @@ export function SourceFormDialog({
     // Guard against double submits while a request is in flight.
     if (isPending) return;
 
-    const errors = validateFormData(formValues);
-    setFormErrors(errors);
-
-    if (Object.values(errors).some((msg) => msg !== "")) return;
+    const result = sourceFormSchema.safeParse(formValues);
+    if (!result.success) {
+      setFormErrors(toFieldErrors(result.error));
+      return;
+    }
 
     try {
-      await onSubmit(toPayload(formValues));
+      await onSubmit(result.data);
       onClose();
     } catch {
       // Mutation error is displayed via the `error` prop; keep dialog open for edits.

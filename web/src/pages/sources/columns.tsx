@@ -6,7 +6,6 @@ import type { Source } from "@/pages/sources/types";
 export type SourceMeta = {
   onEdit?: (source: Source) => void;
   onDelete?: (source: Source) => void;
-  getSystemName: (systemId: string) => string | undefined;
 };
 
 export const columns: ColumnDef<Source, SourceMeta>[] = [
@@ -30,19 +29,21 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
         onChange={() => table.togglePageRowSelected(row.id)}
       />
     ),
+    interactive: true,
   },
   {
     id: "systemName",
     header: "System Name",
     headerClassName: "w-50",
-    cell: ({ table, row }) =>
-      row.systemId ? (table.meta.getSystemName(row.systemId) ?? row.systemId) : "-",
+    cell: ({ row }) => row.systemName ?? "-",
+    sortable: true,
   },
   {
     id: "platform",
     header: "Platform",
     headerClassName: "w-30",
     cell: ({ row }) => row.platform,
+    sortable: true,
   },
   {
     id: "nameTranslated",
@@ -69,37 +70,41 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
     header: "Topic",
     headerClassName: "w-50",
     cell: ({ row }) => row.topic,
+    sortable: true,
   },
   {
     id: "niche",
     header: "Niche",
     headerClassName: "w-50",
     cell: ({ row }) => row.niche,
+    sortable: true,
   },
   {
     id: "note",
     header: "Note",
     headerClassName: "w-50",
     cell: ({ row }) => row.note,
+    sortable: true,
   },
   {
     id: "lastFetched",
     header: "Last Fetched",
     headerClassName: "w-40",
     cell: ({ row }) => timeAgo(row.lastFetched),
+    sortable: true,
   },
 
   {
     id: "actions",
-    headerClassName: "w-40 text-right",
+    headerClassName: "w-20 text-right",
     cell: ({ row, table }) => (
       <div className="space-x-2">
-        <Button onClick={() => table.meta.onEdit?.(row)}>Edit</Button>
         <Button variant="secondary" onClick={() => table.meta.onDelete?.(row)}>
           Delete
         </Button>
       </div>
     ),
     cellClassName: "text-right",
+    interactive: true,
   },
 ];
