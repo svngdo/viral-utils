@@ -12,6 +12,7 @@ import { Input } from "@/components/Input";
 import { Spinner } from "@/components/Spinner";
 import { Textarea } from "@/components/Textarea";
 import { toFieldErrors } from "@/lib/zod";
+import { PlatformSelect } from "@/pages/sources/PlatformSelect";
 import {
   type SourceFormData,
   type SourceFormError,
@@ -94,14 +95,11 @@ export function SourceFormDialog({
             />
 
             <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Platform"
-                name="platform"
-                placeholder="e.g. douyin"
+              <PlatformSelect
                 required
                 error={formErrors.platform}
                 value={formValues.platform}
-                onChange={handleChange}
+                onChange={(value) => updateField("platform", value)}
               />
               <Input
                 label="External ID"

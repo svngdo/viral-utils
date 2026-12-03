@@ -41,6 +41,7 @@ def upgrade() -> None:
                 REFERENCES systems(id)
                 ON UPDATE CASCADE
                 ON DELETE CASCADE,
+            CHECK (platform IN ('douyin', 'facebook', 'youtube', 'tiktok')),
             UNIQUE(
                 platform COLLATE NOCASE,
                 external_id COLLATE NOCASE
