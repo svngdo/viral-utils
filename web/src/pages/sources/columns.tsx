@@ -1,7 +1,7 @@
 import { Button } from "@/components/Button";
 import type { ColumnDef } from "@/components/DataTable/types";
 import { timeAgo } from "@/lib/formatters";
-import type { Source } from "@/pages/sources/types";
+import { PLATFORM_LABELS, type Source } from "@/pages/sources/types";
 
 export type SourceMeta = {
   onEdit?: (source: Source) => void;
@@ -42,7 +42,7 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
     id: "platform",
     header: "Platform",
     headerClassName: "w-30",
-    cell: ({ row }) => row.platform,
+    cell: ({ row }) => PLATFORM_LABELS[row.platform],
     sortable: true,
   },
   {

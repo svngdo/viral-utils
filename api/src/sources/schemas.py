@@ -1,15 +1,23 @@
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import UUID4
 
 from src.schemas import BaseSchema
 
 
+class Platform(StrEnum):
+    DOUYIN = "douyin"
+    FACEBOOK = "facebook"
+    YOUTUBE = "youtube"
+    TIKTOK = "tiktok"
+
+
 class Source(BaseSchema):
     id: UUID4
     system_id: UUID4 | None
     system_name: str | None = None
-    platform: str
+    platform: Platform
     external_id: str
     name_original: str | None
     name_translated: str | None
@@ -25,7 +33,7 @@ class Source(BaseSchema):
 
 class SourceRequest(BaseSchema):
     system_id: UUID4 | None = None
-    platform: str
+    platform: Platform
     external_id: str
     name_original: str | None = None
     name_translated: str | None = None

@@ -1,12 +1,23 @@
 import { z } from "zod";
-import { nullableText, requiredText } from "@/lib/zod";
+import { nullableText, REQUIRED_MESSAGE, requiredText } from "@/lib/zod";
+
+export const PLATFORMS = ["douyin", "facebook", "youtube", "tiktok"] as const;
+
+export const PLATFORM_LABELS = {
+  douyin: "Douyin",
+  facebook: "Facebook",
+  youtube: "YouTube",
+  tiktok: "TikTok",
+};
+
+const platformSchema = z.enum(PLATFORMS, { error: REQUIRED_MESSAGE });
 
 export const sourceSchema = z
   .object({
     id: z.string(),
     system_id: z.string().nullable(),
     system_name: z.string().nullable(),
-    platform: z.string(),
+    platform: platformSchema,
     external_id: z.string(),
     name_original: z.string().nullable(),
     name_translated: z.string().nullable(),
@@ -40,7 +51,7 @@ export type Source = z.output<typeof sourceSchema>;
 export const sourceFormSchema = z
   .object({
     systemId: nullableText,
-    platform: requiredText,
+    platform: z.string().pipe(platformSchema),
     externalId: requiredText,
     nameOriginal: nullableText,
     nameTranslated: nullableText,
