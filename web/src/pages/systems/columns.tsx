@@ -29,42 +29,47 @@ export const columns: ColumnDef<System, SystemsMeta>[] = [
         onChange={() => table.togglePageRowSelected(row.id)}
       />
     ),
+    interactive: true,
   },
   {
     id: "name",
     header: "Name",
     headerClassName: "min-w-40",
     cell: ({ row }) => row.name,
+    sortable: true,
   },
   {
     id: "description",
     header: "Description",
     headerClassName: "min-w-40",
     cell: ({ row }) => row.description,
+    sortable: true,
   },
   {
     id: "createdAt",
     header: "Created at",
     headerClassName: "max-w-30",
     cell: ({ row }) => formatDateTime(row.createdAt),
+    sortable: true,
   },
   {
     id: "updatedAt",
     header: "Updated at",
     headerClassName: "max-w-30",
     cell: ({ row }) => formatDateTime(row.updatedAt),
+    sortable: true,
   },
   {
     id: "actions",
-    headerClassName: "w-40 text-right",
+    headerClassName: "w-20 text-right",
     cell: ({ row, table }) => (
       <div className="space-x-2">
-        <Button onClick={() => table.meta.onEdit?.(row)}>Edit</Button>
         <Button variant="secondary" onClick={() => table.meta.onDelete?.(row)}>
           Delete
         </Button>
       </div>
     ),
     cellClassName: "text-right",
+    interactive: true,
   },
 ];

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { CreateDialog } from "@/pages/systems/CreateDialog";
-import { DeleteDialog } from "@/pages/systems/DeleteDialog";
-import { EditDialog } from "@/pages/systems/EditDialog";
+import { CreateSystemDialog } from "@/pages/systems/CreateSystemDialog";
+import { DeleteSystemsDialog } from "@/pages/systems/DeleteSystemDialog";
+import { EditSystemDialog } from "@/pages/systems/EditSystemDialog";
 import type { System } from "@/pages/systems/types";
 
 export type DialogState =
@@ -18,11 +18,11 @@ type SystemDialogProps = {
 export function SystemDialogs({ dialog, onClose }: SystemDialogProps) {
   switch (dialog?.type) {
     case "create":
-      return <CreateDialog onClose={onClose} />;
+      return <CreateSystemDialog onClose={onClose} />;
     case "edit":
-      return <EditDialog systemToEdit={dialog.system} onClose={onClose} />;
+      return <EditSystemDialog systemToEdit={dialog.system} onClose={onClose} />;
     case "delete":
-      return <DeleteDialog idsToDelete={dialog.ids} onClose={onClose} />;
+      return <DeleteSystemsDialog idsToDelete={dialog.ids} onClose={onClose} />;
     default:
       return null;
   }
