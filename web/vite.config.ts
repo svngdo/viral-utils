@@ -9,11 +9,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
 
   return {
-    plugins: [
-      react(),
-      tailwindcss(),
-      babel({ presets: [reactCompilerPreset()] }),
-    ],
+    plugins: [react(), tailwindcss(), babel({ presets: [reactCompilerPreset()] })],
     resolve: {
       alias: {
         "@": path.resolve(import.meta.dirname, "./src"),

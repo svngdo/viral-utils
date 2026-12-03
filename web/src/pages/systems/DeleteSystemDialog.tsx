@@ -15,7 +15,7 @@ type DeleteDialogProps = {
   onClose: () => void;
 };
 
-export function DeleteDialog({ idsToDelete, onClose }: DeleteDialogProps) {
+export function DeleteSystemsDialog({ idsToDelete, onClose }: DeleteDialogProps) {
   const { mutateAsync, isPending, error } = useDeleteSystems();
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {

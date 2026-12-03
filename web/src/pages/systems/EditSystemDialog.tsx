@@ -7,7 +7,7 @@ type EditDialogProps = {
   systemToEdit: System;
 };
 
-export function EditDialog({ onClose, systemToEdit }: EditDialogProps) {
+export function EditSystemDialog({ onClose, systemToEdit }: EditDialogProps) {
   const { mutateAsync, isPending, error, reset } = useUpdateSystem();
 
   return (

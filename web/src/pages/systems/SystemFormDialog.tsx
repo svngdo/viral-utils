@@ -11,11 +11,12 @@ import { ErrorText } from "@/components/ErrorText";
 import { Input } from "@/components/Input";
 import { Spinner } from "@/components/Spinner";
 import { Textarea } from "@/components/Textarea";
-import { DEFAULT_SYSTEM_FORM_ERRORS } from "@/pages/systems/constants";
-import type {
-  SystemFormData,
-  SystemFormError,
-  SystemFormValues,
+import { toFieldErrors } from "@/lib/zod";
+import {
+  type SystemFormData,
+  type SystemFormError,
+  type SystemFormValues,
+  systemFormSchema,
 } from "@/pages/systems/types";
 
 // Shared modal form used by both CreateDialog and EditDialog.
@@ -29,21 +30,6 @@ type SystemFormDialogProps = {
   onClose: () => void;
 };
 
-function validateFormData(values: SystemFormValues): SystemFormError {
-  return {
-    name:
-      values.name.trim().length < 2 ? "Name must be at least 2 characters" : "",
-    description: "",
-  };
-}
-
-function toPayload(values: SystemFormValues): SystemFormData {
-  return {
-    name: values.name.trim(),
-    description: values.description.trim() || null,
-  };
-}
-
 export function SystemFormDialog({
   title,
   initialValues,
@@ -54,28 +40,27 @@ export function SystemFormDialog({
   onClose,
 }: SystemFormDialogProps) {
   const [formValues, setFormValues] = useState<SystemFormValues>(initialValues);
-  const [formErrors, setFormErrors] = useState<SystemFormError>({
-    ...DEFAULT_SYSTEM_FORM_ERRORS,
-  });
+  const [formErrors, setFormErrors] = useState<SystemFormError>({});
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = e.target;
     if (error) resetError();
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    setFormErrors((prev) => ({ ...prev, [name]: "" }));
+    setFormErrors({});
   }
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isPending) return;
 
-    const errors = validateFormData(formValues);
-    setFormErrors(errors);
-
-    if (Object.values(errors).some((msg) => msg !== "")) return;
+    const result = systemFormSchema.safeParse(formValues);
+    if (!result.success) {
+      setFormErrors(toFieldErrors(result.error));
+      return;
+    }
 
     try {
-      await onSubmit(toPayload(formValues));
+      await onSubmit(result.data);
       onClose();
     } catch {
       // Mutation error is displayed via the `error` prop; keep dialog open.

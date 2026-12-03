@@ -15,7 +15,7 @@ export function useTableState({
 }: {
   defaultPagination?: PaginationState;
   defaultSorting?: SortingState;
-}) {
+} = {}) {
   // Pagination
   const [pagination, setPagination] = useState<PaginationState>(defaultPagination);
 

@@ -1,6 +1,6 @@
 import type { ColumnDef, Table } from "@/components/DataTable/types";
 
-export function TableHeader<TData, TMeta>({
+export function DataTableHeader<TData, TMeta>({
   table,
   column,
 }: {
@@ -16,7 +16,11 @@ export function TableHeader<TData, TMeta>({
   return (
     <th key={column.id} className={column.headerClassName}>
       {column.sortable ? (
-        <button type="button" onClick={() => table.toggleSorting(column.id)}>
+        <button
+          type="button"
+          className="h-full w-full"
+          onClick={() => table.toggleSorting(column.id)}
+        >
           {content}
           {sort && (sort.desc ? " ↓" : " ↑")}
         </button>

@@ -6,7 +6,7 @@ type CreateDialogProps = {
   onClose: () => void;
 };
 
-export function CreateDialog({ onClose }: CreateDialogProps) {
+export function CreateSystemDialog({ onClose }: CreateDialogProps) {
   const { mutateAsync, isPending, error, reset } = useCreateSystem();
 
   return (
