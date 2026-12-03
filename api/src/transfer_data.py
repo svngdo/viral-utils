@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 
-def build_search_text(values: list[str | None]) -> str:
+def normalize_text(values: list[str | None]) -> str:
     raw_text = " ".join(filter(None, [value for value in values]))
 
     # Return an empty searchable value for None or empty input.
@@ -62,12 +62,34 @@ def transfer_systems():
             FROM systems
         """).fetchall()
 
+        items = []
+        for row in rows:
+            system_id = str(uuid.uuid4())
+            description = row["description"]
+            items.append(
+                {
+                    **dict(row),
+                    "id": system_id,
+                    "name_sort": normalize_text([row["name"]]),
+                    "description_sort": (
+                        normalize_text([description]) if description else None
+                    ),
+                    "search_text": normalize_text(
+                        [system_id, row["name"], description]
+                    ),
+                    "created_at": unix_to_iso(row["created_at"]),
+                    "updated_at": unix_to_iso(row["updated_at"]),
+                }
+            )
+
         new_conn.executemany(
             """
             INSERT INTO systems (
                 id,
                 name,
+                name_sort,
                 description,
+                description_sort,
                 search_text,
                 created_at,
                 updated_at
@@ -75,22 +97,15 @@ def transfer_systems():
             VALUES (
                 :id,
                 :name,
+                :name_sort,
                 :description,
+                :description_sort,
                 :search_text,
                 :created_at,
                 :updated_at
             )
         """,
-            [
-                {
-                    **dict(row),
-                    "id": str(uuid.uuid4()),
-                    "search_text": f"{row['name']} {row['description']}",
-                    "created_at": unix_to_iso(row["created_at"]),
-                    "updated_at": unix_to_iso(row["updated_at"]),
-                }
-                for row in rows
-            ],
+            items,
         )
 
         new_conn.commit()
@@ -105,38 +120,32 @@ def transfer_systems():
         new_conn.close()
 
 
-def get_source_name_to_system_name():
+def get_source_name_to_system_name() -> dict[str, str | None]:
     db = sqlite3.connect(OLD_DB)
 
     try:
         db.row_factory = sqlite3.Row
-
         cursor = db.cursor()
-
         rows = cursor.execute("""
             SELECT u.name as source_name, s.name as system_name
             FROM users u
             LEFT JOIN systems s ON u.system_id = s.id
         """)
-
         return {row["source_name"]: row["system_name"] for row in rows}
-    except Exception:
-        db.rollback()
+    finally:
+        db.close()
 
 
-def get_system_name_to_id():
+def get_system_name_to_id() -> dict[str, str]:
     db = sqlite3.connect(NEW_DB)
 
     try:
         db.row_factory = sqlite3.Row
-
         cursor = db.cursor()
-
         rows = cursor.execute("SELECT id, name FROM systems").fetchall()
-
         return {row["name"]: row["id"] for row in rows}
-    except Exception:
-        db.rollback()
+    finally:
+        db.close()
 
 
 def get_system_id(
@@ -228,7 +237,7 @@ def transfer_sources():
                     "name_original": row["name"],
                     "name_translated": row["translated_name"],
                     "url": "https://douyin.com/user/" + row["sec_uid"],
-                    "search_text": build_search_text(
+                    "search_text": normalize_text(
                         [
                             f"{uuid.uuid4()!s}",
                             source_name_to_system_name[row["name"]],
