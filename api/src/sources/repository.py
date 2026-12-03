@@ -8,7 +8,7 @@ from src.schemas import ColumnSort
 from src.sources.schemas import Source, SourceRequest
 from src.systems.exceptions import SystemNotFoundError
 from src.systems.repository import get_system_by_id
-from src.utils.text import build_search_text
+from src.utils.text import normalize_text
 
 _SOURCE_COLUMNS = """
     id,
@@ -32,17 +32,18 @@ async def _build_source_search_text(
     db: AsyncConnection,
     source_id: str,
     data: SourceRequest,
-) -> str:
+) -> tuple[str, str | None]:
     system = None
     if data.system_id is not None:
         system = await get_system_by_id(db, data.system_id)
         if system is None:
             raise SystemNotFoundError()
 
-    return build_search_text(
+    system_name = system.name if system else None
+    search_text = normalize_text(
         [
             source_id,
-            system.name if system else None,
+            system_name,
             data.platform,
             data.external_id,
             data.name_original,
@@ -53,6 +54,30 @@ async def _build_source_search_text(
             data.note,
         ]
     )
+    return search_text, system_name
+
+
+_SOURCE_SELECT_COLUMNS = """
+    sources.id,
+    sources.system_id,
+    systems.name AS system_name,
+    sources.platform,
+    sources.external_id,
+    sources.name_original,
+    sources.name_translated,
+    sources.url,
+    sources.topic,
+    sources.niche,
+    sources.note,
+    sources.search_text,
+    sources.last_fetched,
+    sources.created_at,
+    sources.updated_at
+"""
+
+_SORT_COLUMN_MAP = {
+    "system_name": "systems.name_sort",
+}
 
 
 async def list_sources(
@@ -62,18 +87,20 @@ async def list_sources(
     limit: int,
     offset: int,
 ) -> list[Source]:
-    search_text = build_search_text([search])
+    search_text = normalize_text([search])
     order_clauses = [
-        f"{order.id} {'DESC' if order.desc else 'ASC'} NULLS LAST" for order in sorting
+        f"{_SORT_COLUMN_MAP.get(order.id, f'sources.{order.id}')} {'DESC' if order.desc else 'ASC'} NULLS LAST"
+        for order in sorting
     ]
-    order_clauses.append("id ASC")
+    order_clauses.append("sources.id ASC")
     order_by = ", ".join(order_clauses)
 
     result = await db.execute(
         text(f"""
-            SELECT {_SOURCE_COLUMNS}
+            SELECT {_SOURCE_SELECT_COLUMNS}
             FROM sources
-            WHERE search_text LIKE :search
+            LEFT JOIN systems ON sources.system_id = systems.id
+            WHERE sources.search_text LIKE :search
             ORDER BY {order_by}
             LIMIT :limit
             OFFSET :offset
@@ -95,7 +122,7 @@ async def create_source(
     data: SourceRequest,
 ) -> Source:
     source_id = str(uuid4())
-    search_text = await _build_source_search_text(db, source_id, data)
+    search_text, system_name = await _build_source_search_text(db, source_id, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -139,7 +166,8 @@ async def create_source(
         },
     )
 
-    return Source.model_validate(result.mappings().one())
+    row = dict(result.mappings().one())
+    return Source.model_validate({**row, "system_name": system_name})
 
 
 async def get_source_by_id(
@@ -148,9 +176,10 @@ async def get_source_by_id(
 ) -> Source | None:
     result = await db.execute(
         text(f"""
-            SELECT {_SOURCE_COLUMNS}
+            SELECT {_SOURCE_SELECT_COLUMNS}
             FROM sources
-            WHERE id = :id
+            LEFT JOIN systems ON sources.system_id = systems.id
+            WHERE sources.id = :id
         """),
         {
             "id": str(source_id),
@@ -169,7 +198,7 @@ async def get_source_count(db: AsyncConnection, search: str) -> int:
             FROM sources
             WHERE search_text LIKE :search_query
         """),
-        {"search_query": f"%{build_search_text([search])}%"},
+        {"search_query": f"%{normalize_text([search])}%"},
     )
 
     return result.scalar_one()
@@ -181,7 +210,7 @@ async def update_source(
     data: SourceRequest,
 ) -> Source | None:
     source_id_str = str(source_id)
-    search_text = await _build_source_search_text(db, source_id_str, data)
+    search_text, system_name = await _build_source_search_text(db, source_id_str, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -220,8 +249,10 @@ async def update_source(
     )
 
     row = result.mappings().one_or_none()
+    if row is None:
+        return None
 
-    return Source.model_validate(row) if row else None
+    return Source.model_validate({**row, "system_name": system_name})
 
 
 async def delete_sources(

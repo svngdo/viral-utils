@@ -8,6 +8,7 @@ from src.schemas import BaseSchema
 class Source(BaseSchema):
     id: UUID4
     system_id: UUID4 | None
+    system_name: str | None = None
     platform: str
     external_id: str
     name_original: str | None
