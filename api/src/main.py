@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.database import engine
-from src.exceptions import register_exception_handlers
+from src.core.database import engine
+from src.core.exceptions import register_exception_handlers
 from src.sources.router import router as sources_router
 from src.systems.router import router as systems_router
 

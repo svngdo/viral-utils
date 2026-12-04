@@ -1,4 +1,4 @@
-from src.exceptions import ConflictError, NotFoundError
+from src.core.exceptions import ConflictError, NotFoundError
 
 
 class SystemNameExistsError(ConflictError):
