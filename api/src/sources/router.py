@@ -4,9 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
-from src.database import DB
-from src.dependencies import parse_sorting
-from src.schemas import BulkDeleteRequest, Page
+from src.core.database import DB
+from src.core.schemas import BulkDeleteRequest, Page
+from src.core.sorting import parse_sorting
 from src.sources import repository as sources_repo
 from src.sources.exceptions import (
     NoSourcesFoundError,

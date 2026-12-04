@@ -1,0 +1,80 @@
+import {
+  DataTable,
+  DataTablePagination,
+  useTable,
+  useTableState,
+} from "@/components/data-table";
+import {
+  Page,
+  PageActions,
+  PageContent,
+  PageHeader,
+  PageTitle,
+} from "@/components/layout/Page";
+import { Button } from "@/components/ui/Button";
+import { columns, type SourceMeta } from "@/features/sources/columns";
+import {
+  SourceDialogs,
+  useSourceDialogs,
+} from "@/features/sources/components/SourceDialogs";
+import { SourcesToolbar } from "@/features/sources/components/SourcesToolbar";
+import { useSourcesQuery } from "@/features/sources/hooks";
+import type { Source } from "@/features/sources/schemas";
+
+export function SourcesPage() {
+  const tableState = useTableState();
+  const { data, isPending, error } = useSourcesQuery(tableState);
+  const dialogs = useSourceDialogs();
+
+  const table = useTable<Source, SourceMeta>({
+    data: data?.pageItems ?? [],
+    totalItems: data?.totalItems ?? 0,
+    getRowId: (row: Source) => row.id,
+    meta: {
+      onEdit: dialogs.openEdit,
+      onDelete: (source: Source) => dialogs.openDelete([source.id]),
+    },
+    ...tableState,
+  });
+
+  return (
+    <Page>
+      <PageHeader>
+        <PageTitle>Sources</PageTitle>
+        <PageActions>
+          {!error && (
+            <Button variant="default" onClick={dialogs.openCreate}>
+              Add Source
+            </Button>
+          )}
+        </PageActions>
+      </PageHeader>
+
+      <PageContent>
+        {error ? (
+          <span>Error: {error.message}</span>
+        ) : (
+          <>
+            <SourcesToolbar
+              search={table.search}
+              onSearchChange={table.setSearch}
+              selectedCount={table.selectedIds.length}
+              onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
+            />
+
+            <DataTable
+              table={table}
+              columns={columns}
+              isLoading={isPending}
+              onRowDoubleClick={dialogs.openEdit}
+            />
+
+            {!isPending && <DataTablePagination table={table} />}
+          </>
+        )}
+      </PageContent>
+
+      <SourceDialogs dialog={dialogs.dialog} onClose={dialogs.close} />
+    </Page>
+  );
+}

@@ -3,7 +3,7 @@ from enum import StrEnum
 
 from pydantic import UUID4
 
-from src.schemas import BaseSchema
+from src.core.schemas import BaseSchema
 
 
 class Platform(StrEnum):
