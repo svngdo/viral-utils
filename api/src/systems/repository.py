@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from src.schemas import ColumnSort, SelectOption
+from src.core.schemas import ColumnSort, SelectOption
 from src.systems.schemas import (
     System,
     SystemRequest,

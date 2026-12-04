@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from src.schemas import ColumnSort
+from src.core.schemas import ColumnSort
 from src.sources.schemas import Source, SourceRequest
 from src.systems.exceptions import SystemNotFoundError
 from src.systems.repository import get_system_by_id
