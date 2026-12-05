@@ -27,7 +27,7 @@ export function DataTable<TData, TMeta>({
     <div className="w-full overflow-x-auto">
       <table
         className={[
-          "w-full table-fixed border-collapse",
+          "w-full table-auto border-collapse",
           "[&_:is(th)]:text-left",
           "[&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:truncate",
         ].join(" ")}
