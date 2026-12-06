@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    port: int
     database_dialect: str
     database_driver: str
     database_path: str
