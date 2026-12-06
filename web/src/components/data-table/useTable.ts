@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type {
   ColumnSort,
   PaginationState,
@@ -5,7 +6,7 @@ import type {
 } from "@/components/data-table/types";
 import { generatePageNumbers } from "@/components/data-table/utils";
 
-export function useTable<T, M>({
+export function useTable<TData, TMeta = unknown>({
   data,
   totalItems,
   getRowId,
@@ -21,33 +22,43 @@ export function useTable<T, M>({
 
   // Search
   search,
-  setSearch,
+  setSearch: setRawSearch,
   debouncedSearch,
 
   // Row Selection
   rowSelection,
   setRowSelection,
 }: {
-  data: T[];
+  data: TData[];
   totalItems: number;
-  getRowId?: (row: T, index: number) => string;
-  meta?: M;
+  getRowId?: (row: TData, index: number) => string;
+  meta?: TMeta;
 } & TableState) {
   /**
    * Pagination
-   * */
+   */
   const totalPages = Math.ceil(totalItems / pagination.pageSize);
   const canPreviousPage = pagination.pageIndex > 0;
   const canNextPage = pagination.pageIndex < totalPages - 1;
 
+  // Clamp pageIndex when totalPages shrinks (e.g., after deleting all rows on the last page)
+  useEffect(() => {
+    if (totalPages > 0 && pagination.pageIndex >= totalPages) {
+      setPagination((prev) => ({
+        ...prev,
+        pageIndex: totalPages - 1,
+      }));
+    }
+  }, [totalPages, pagination.pageIndex, setPagination]);
+
+  function clearRowSelection() {
+    setRowSelection({});
+  }
+
   function setPageIndex(index: PaginationState["pageIndex"]) {
     if (!Number.isFinite(index)) return;
 
-    // Keep the `lastPageIndex` >= 0
     const lastPageIndex = Math.max(0, totalPages - 1);
-
-    // Math.min keep the `nextIndex` <= lastPageIndex
-    // Math.max keep the `nextIndex` >= 0
     const nextIndex = Math.max(0, Math.min(index, lastPageIndex));
 
     if (nextIndex === pagination.pageIndex) return;
@@ -74,48 +85,32 @@ export function useTable<T, M>({
 
   function previousPage() {
     const currentPageIndex = pagination.pageIndex;
-
     if (currentPageIndex <= 0) return;
-
     setPageIndex(currentPageIndex - 1);
   }
 
   function nextPage() {
     const currentPageIndex = pagination.pageIndex;
-
     if (currentPageIndex >= totalPages - 1) return;
-
     setPageIndex(currentPageIndex + 1);
   }
 
   /**
    * Sorting
-   * */
+   */
   function toggleSorting(sortId: ColumnSort["id"]) {
-    // Check if sorting key exists
     setSorting((prev) => {
       const existing = prev.find((sort) => sort.id === sortId);
 
       // Unsorted -> Ascending
       if (!existing) {
-        return [
-          ...prev,
-          {
-            id: sortId,
-            desc: false,
-          },
-        ];
+        return [...prev, { id: sortId, desc: false }];
       }
 
       // Ascending -> Descending
       if (!existing.desc) {
         return prev.map((sort) =>
-          sort.id === sortId
-            ? {
-                ...sort,
-                desc: true,
-              }
-            : sort,
+          sort.id === sortId ? { ...sort, desc: true } : sort,
         );
       }
 
@@ -123,24 +118,29 @@ export function useTable<T, M>({
       return prev.filter((sort) => sort.id !== sortId);
     });
 
-    setPageIndex(0);
+    setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
     clearRowSelection();
   }
 
   function clearSorting() {
     setSorting([]);
-    setPageIndex(0);
+    setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
     clearRowSelection();
   }
 
   /**
    * Filtering
    */
+  function setSearch(value: string) {
+    setRawSearch(value);
+    setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
+    clearRowSelection();
+  }
 
   /**
    * Row Selection
    */
-  function resolveRowId(row: T, index: number) {
+  function resolveRowId(row: TData, index: number) {
     return getRowId ? getRowId(row, index) : String(index);
   }
 
@@ -158,7 +158,7 @@ export function useTable<T, M>({
       const next = { ...prev };
 
       if (next[id]) {
-        delete next[id]; // removes the property, not just its value
+        delete next[id];
       } else {
         next[id] = true;
       }
@@ -169,17 +169,12 @@ export function useTable<T, M>({
 
   function toggleAllPageRowsSelected() {
     setRowSelection((prev) => {
-      const isAllPageRowsSelected =
-        pageRowIds.length > 0 && pageRowIds.every((id) => prev[id]);
-      if (isAllPageRowsSelected) {
+      const allSelected = pageRowIds.length > 0 && pageRowIds.every((id) => prev[id]);
+      if (allSelected) {
         return {};
       }
       return Object.fromEntries(pageRowIds.map((id) => [id, true]));
     });
-  }
-
-  function clearRowSelection() {
-    setRowSelection({});
   }
 
   return {
@@ -220,6 +215,6 @@ export function useTable<T, M>({
     togglePageRowSelected,
     toggleAllPageRowsSelected,
 
-    meta: meta as M,
+    meta: meta as TMeta,
   };
 }

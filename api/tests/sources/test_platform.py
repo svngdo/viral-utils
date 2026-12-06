@@ -14,7 +14,7 @@ def test_create_source_accepts_allowed_platforms(client: TestClient, platform: s
         "/sources",
         json={"platform": platform, "externalId": f"ext_{platform}"},
     )
-    assert res.status_code == 200, res.text
+    assert res.status_code == 201, res.text
     assert res.json()["platform"] == platform
 
 

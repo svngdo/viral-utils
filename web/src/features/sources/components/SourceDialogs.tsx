@@ -1,42 +1,30 @@
-import { useState } from "react";
 import { CreateSourceDialog } from "@/features/sources/components/CreateSourceDialog";
 import { DeleteSourcesDialog } from "@/features/sources/components/DeleteSourcesDialog";
 import { EditSourceDialog } from "@/features/sources/components/EditSourceDialog";
 import type { Source } from "@/features/sources/schemas";
+import type { CrudDialogState } from "@/hooks/useCrudDialogs";
 
-export type DialogState =
-  | { type: "create" }
-  | { type: "edit"; source: Source }
-  | { type: "delete"; ids: string[] }
-  | null;
-
-export function SourceDialogs({
-  dialog,
-  onClose,
-}: {
-  dialog: DialogState;
+type SourceDialogsProps = {
+  dialog: CrudDialogState<Source>;
   onClose: () => void;
-}) {
+  onDeleted?: () => void;
+};
+
+export function SourceDialogs({ dialog, onClose, onDeleted }: SourceDialogsProps) {
   switch (dialog?.type) {
     case "create":
       return <CreateSourceDialog onClose={onClose} />;
     case "edit":
-      return <EditSourceDialog sourceToEdit={dialog.source} onClose={onClose} />;
+      return <EditSourceDialog sourceToEdit={dialog.item} onClose={onClose} />;
     case "delete":
-      return <DeleteSourcesDialog idsToDelete={dialog.ids} onClose={onClose} />;
+      return (
+        <DeleteSourcesDialog
+          idsToDelete={dialog.ids}
+          onClose={onClose}
+          onDeleted={onDeleted}
+        />
+      );
     default:
       return null;
   }
-}
-
-export function useSourceDialogs() {
-  const [dialog, setDialog] = useState<DialogState>(null);
-
-  return {
-    dialog,
-    openCreate: () => setDialog({ type: "create" }),
-    openEdit: (source: Source) => setDialog({ type: "edit", source }),
-    openDelete: (ids: string[]) => setDialog({ type: "delete", ids }),
-    close: () => setDialog(null),
-  };
 }

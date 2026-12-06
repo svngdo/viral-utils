@@ -14,7 +14,7 @@ def test_sources_sorting_by_system_name(client: TestClient):
     ]
     for src in sources:
         res = client.post("/sources", json=src)
-        assert res.status_code == 200, res.text
+        assert res.status_code == 201, res.text
 
     asc_res = client.get(
         "/sources",

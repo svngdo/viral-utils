@@ -1,14 +1,13 @@
 import { type ColumnDef, createSelectColumn } from "@/components/data-table";
 import { Button } from "@/components/ui/Button";
 import type { System } from "@/features/systems/schemas";
-import { formatDateTime } from "@/lib/formatters";
+import { formatDate } from "@/lib/formatters";
 
-export type SystemsMeta = {
-  onEdit: (system: System) => void;
-  onDelete: (system: System) => void;
+export type SystemTableMeta = {
+  onDelete?: (system: System) => void;
 };
 
-export const columns: ColumnDef<System, SystemsMeta>[] = [
+export const columns: ColumnDef<System, SystemTableMeta>[] = [
   createSelectColumn(),
   {
     id: "name",
@@ -25,14 +24,14 @@ export const columns: ColumnDef<System, SystemsMeta>[] = [
   },
   {
     id: "createdAt",
-    header: "Created at",
-    cell: ({ row }) => formatDateTime(row.createdAt),
+    header: "Created At",
+    cell: ({ row }) => formatDate(row.createdAt),
     sortable: true,
   },
   {
     id: "updatedAt",
-    header: "Updated at",
-    cell: ({ row }) => formatDateTime(row.updatedAt),
+    header: "Updated At",
+    cell: ({ row }) => formatDate(row.updatedAt),
     sortable: true,
   },
   {

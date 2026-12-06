@@ -1,41 +1,46 @@
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
+import { SearchInput } from "@/components/ui/SearchInput";
 
-interface DataTableToolbarProps {
+type DataTableToolbarProps = {
   search: string;
   onSearchChange: (value: string) => void;
-  searchPlaceHolder?: string;
+  searchPlaceholder?: string;
+  selectedCount?: number;
+  onDeleteSelected?: () => void;
   isUpdating?: boolean;
   actions?: ReactNode;
-}
+};
 
 export function DataTableToolbar({
   search,
   onSearchChange,
-  searchPlaceHolder = "Search...",
+  searchPlaceholder = "Search...",
+  selectedCount = 0,
+  onDeleteSelected,
   isUpdating = false,
   actions,
 }: DataTableToolbarProps) {
   return (
-    <div className="flex w-full items-center justify-center gap-3">
-      {/* Left side */}
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <input
-          type="search"
+    <div className="flex w-full items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <SearchInput
           value={search}
-          placeholder={searchPlaceHolder}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className={[
-            "w-full max-w-64 rounded-md border bg-white px-3 py-2 text-sm outline-none",
-            "focus:ring-2 focus:ring-blue-500",
-          ].join(" ")}
+          onChange={onSearchChange}
+          placeholder={searchPlaceholder}
         />
 
-        <span className="shrink-0 text-sm text-gray-500">
-          {isUpdating ? "Updating..." : ""}
-        </span>
+        {selectedCount > 0 && onDeleteSelected && (
+          <Button variant="destructive" onClick={onDeleteSelected}>
+            Delete {selectedCount} {selectedCount === 1 ? "item" : "items"}
+          </Button>
+        )}
+
+        {isUpdating && (
+          <span className="shrink-0 text-sm text-gray-500">Updating...</span>
+        )}
       </div>
 
-      {/* Right side */}
       {actions && <div className="shrink-0">{actions}</div>}
     </div>
   );

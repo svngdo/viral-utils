@@ -1,8 +1,8 @@
 import unicodedata
 
 
-def normalize_text(values: list[str | None]) -> str:
-    raw_text = " ".join(filter(None, [value for value in values]))
+def normalize_text(*values: str | None) -> str:
+    raw_text = " ".join(filter(None, values))
 
     # Return an empty searchable value for None or empty input.
     if not raw_text:

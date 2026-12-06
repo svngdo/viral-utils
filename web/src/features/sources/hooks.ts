@@ -8,23 +8,23 @@ import type { TableState } from "@/components/data-table/types";
 import {
   createSource,
   deleteSources,
-  fetchSources,
+  listSources,
   updateSource,
 } from "@/features/sources/api";
-
-const QUERY_KEYS = ["sources"];
+import { queryKeys } from "@/lib/queryKeys";
 
 function useInvalidateSources() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.sources.all });
 }
 
 export function useSourcesQuery(tableState: TableState) {
   const { pagination, sorting, debouncedSearch } = tableState;
 
   return useQuery({
-    queryKey: [...QUERY_KEYS, pagination, sorting, debouncedSearch],
-    queryFn: () => fetchSources({ pagination, sorting, search: debouncedSearch }),
+    queryKey: queryKeys.sources.list(pagination, sorting, debouncedSearch),
+    queryFn: ({ signal }) =>
+      listSources({ pagination, sorting, search: debouncedSearch }, signal),
     placeholderData: keepPreviousData,
   });
 }

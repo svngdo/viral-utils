@@ -11,7 +11,7 @@ def test_systems_name_sorting_handles_vietnamese_d(client: TestClient):
     ]
     for item in items:
         res = client.post("/systems", json=item)
-        assert res.status_code == 200, res.text
+        assert res.status_code == 201, res.text
 
     desc_res = client.get(
         "/systems",

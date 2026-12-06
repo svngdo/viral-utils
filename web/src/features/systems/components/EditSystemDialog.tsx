@@ -2,12 +2,12 @@ import { SystemFormDialog } from "@/features/systems/components/SystemFormDialog
 import { useUpdateSystem } from "@/features/systems/hooks";
 import type { System } from "@/features/systems/schemas";
 
-type EditDialogProps = {
+type EditSystemDialogProps = {
   onClose: () => void;
   systemToEdit: System;
 };
 
-export function EditSystemDialog({ onClose, systemToEdit }: EditDialogProps) {
+export function EditSystemDialog({ onClose, systemToEdit }: EditSystemDialogProps) {
   const { mutateAsync, isPending, error, reset } = useUpdateSystem();
 
   return (

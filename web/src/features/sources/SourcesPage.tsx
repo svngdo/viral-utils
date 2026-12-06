@@ -1,6 +1,7 @@
 import {
   DataTable,
   DataTablePagination,
+  DataTableToolbar,
   useTable,
   useTableState,
 } from "@/components/data-table";
@@ -12,26 +13,22 @@ import {
   PageTitle,
 } from "@/components/layout/Page";
 import { Button } from "@/components/ui/Button";
-import { columns, type SourceMeta } from "@/features/sources/columns";
-import {
-  SourceDialogs,
-  useSourceDialogs,
-} from "@/features/sources/components/SourceDialogs";
-import { SourcesToolbar } from "@/features/sources/components/SourcesToolbar";
+import { columns, type SourceTableMeta } from "@/features/sources/columns";
+import { SourceDialogs } from "@/features/sources/components/SourceDialogs";
 import { useSourcesQuery } from "@/features/sources/hooks";
 import type { Source } from "@/features/sources/schemas";
+import { useCrudDialogs } from "@/hooks/useCrudDialogs";
 
 export function SourcesPage() {
   const tableState = useTableState();
-  const { data, isPending, error } = useSourcesQuery(tableState);
-  const dialogs = useSourceDialogs();
+  const { data, isPending, isFetching, error } = useSourcesQuery(tableState);
+  const dialogs = useCrudDialogs<Source>();
 
-  const table = useTable<Source, SourceMeta>({
+  const table = useTable<Source, SourceTableMeta>({
     data: data?.pageItems ?? [],
     totalItems: data?.totalItems ?? 0,
     getRowId: (row: Source) => row.id,
     meta: {
-      onEdit: dialogs.openEdit,
       onDelete: (source: Source) => dialogs.openDelete([source.id]),
     },
     ...tableState,
@@ -55,11 +52,13 @@ export function SourcesPage() {
           <span>Error: {error.message}</span>
         ) : (
           <>
-            <SourcesToolbar
+            <DataTableToolbar
               search={table.search}
               onSearchChange={table.setSearch}
+              searchPlaceholder="Search sources..."
               selectedCount={table.selectedIds.length}
               onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
+              isUpdating={isFetching && !isPending}
             />
 
             <DataTable
@@ -69,12 +68,16 @@ export function SourcesPage() {
               onRowDoubleClick={dialogs.openEdit}
             />
 
-            {!isPending && <DataTablePagination table={table} />}
+            {!isPending && <DataTablePagination table={table} disabled={isFetching} />}
           </>
         )}
       </PageContent>
 
-      <SourceDialogs dialog={dialogs.dialog} onClose={dialogs.close} />
+      <SourceDialogs
+        dialog={dialogs.dialog}
+        onClose={dialogs.close}
+        onDeleted={table.clearRowSelection}
+      />
     </Page>
   );
 }

@@ -37,6 +37,7 @@ export type HeaderContext<TData, TMeta = unknown> = {
 export type CellContext<TData, TMeta = unknown> = {
   table: Table<TData, TMeta>;
   row: TData;
+  rowIndex: number;
   column: ColumnDef<TData, TMeta>;
 };
 

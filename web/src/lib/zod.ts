@@ -15,7 +15,12 @@ export const nullableText = z
 export function toFieldErrors<T extends string>(
   error: ZodError,
 ): Partial<Record<T, string>> {
-  return Object.fromEntries(
-    [...error.issues].reverse().map((i) => [i.path[0], i.message]),
-  ) as Partial<Record<T, string>>;
+  const entries: [string, string][] = [];
+  for (const issue of [...error.issues].reverse()) {
+    const key = issue.path[0];
+    if (typeof key === "string") {
+      entries.push([key, issue.message]);
+    }
+  }
+  return Object.fromEntries(entries) as Partial<Record<T, string>>;
 }

@@ -2,7 +2,7 @@ import asyncio
 
 from sqlalchemy import text
 
-from src.core.database import engine
+from src.core.database import dispose_engine, get_engine
 from src.systems.repository import create_system
 from src.systems.schemas import SystemRequest
 
@@ -492,7 +492,7 @@ SYSTEMS = [
 
 async def seed_db():
     try:
-        async with engine.begin() as db:
+        async with get_engine().begin() as db:
             for item in SYSTEMS:
                 existing = await db.scalar(
                     text("SELECT id FROM systems WHERE name = :name"),
@@ -501,7 +501,7 @@ async def seed_db():
                 if existing is None:
                     await create_system(db, SystemRequest(**item))
     finally:
-        await engine.dispose()
+        await dispose_engine()
 
 
 if __name__ == "__main__":

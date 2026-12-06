@@ -2,13 +2,12 @@ import { SourceFormDialog } from "@/features/sources/components/SourceFormDialog
 import { useUpdateSource } from "@/features/sources/hooks";
 import type { Source } from "@/features/sources/schemas";
 
-export function EditSourceDialog({
-  onClose,
-  sourceToEdit,
-}: {
+type EditSourceDialogProps = {
   onClose: () => void;
   sourceToEdit: Source;
-}) {
+};
+
+export function EditSourceDialog({ onClose, sourceToEdit }: EditSourceDialogProps) {
   const { mutateAsync, isPending, error, reset } = useUpdateSource();
 
   return (
@@ -20,6 +19,7 @@ export function EditSourceDialog({
         externalId: sourceToEdit.externalId,
         nameOriginal: sourceToEdit.nameOriginal ?? "",
         nameTranslated: sourceToEdit.nameTranslated ?? "",
+        url: sourceToEdit.url ?? "",
         topic: sourceToEdit.topic ?? "",
         niche: sourceToEdit.niche ?? "",
         note: sourceToEdit.note ?? "",

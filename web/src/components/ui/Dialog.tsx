@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 
 type DialogProps = {
   onClose: () => void;
@@ -13,29 +14,31 @@ export function Dialog({ onClose, children, isBusy = false }: DialogProps) {
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
-    dialog?.querySelector<HTMLElement>("input, textarea,select")?.focus();
-    // No cleanup needed
-    // Unmounting removes the dialog
+    dialog?.querySelector<HTMLElement>("input, textarea, select")?.focus();
   }, []);
 
   return (
     <dialog
       ref={ref}
+      onMouseDown={(e) => {
+        if (e.target === ref.current && !isBusy) {
+          ref.current.close();
+        }
+      }}
       onClose={() => {
         if (isBusy) {
-          ref.current?.showModal(); // closed mid-request, reopen it
+          ref.current?.showModal();
           return;
         }
         onClose();
       }}
       onCancel={(e) => {
-        // `cancel` fires on Esc, before the dialog closes
         if (isBusy) e.preventDefault();
       }}
-      className={[
+      className={cn(
         "m-auto w-full max-w-md rounded-lg border border-gray-200 bg-white p-4 shadow-lg",
         "backdrop:bg-black/80",
-      ].join(" ")}
+      )}
     >
       <Button
         variant="ghost"
@@ -43,7 +46,6 @@ export function Dialog({ onClose, children, isBusy = false }: DialogProps) {
         disabled={isBusy}
         onClick={() => {
           if (isBusy) return;
-          // fires native `close` -> onClose
           ref.current?.close();
         }}
         className="absolute top-3 right-3 p-2 text-gray-500"

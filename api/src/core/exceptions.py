@@ -1,25 +1,35 @@
+import logging
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
+
+logger = logging.getLogger(__name__)
 
 
 class ConflictError(Exception):
     def __init__(self, message: str):
+        super().__init__(message)
         self.message = message
 
 
 class NotFoundError(Exception):
     def __init__(self, message: str):
+        super().__init__(message)
         self.message = message
 
 
 class InvalidSortingExpression(Exception):
     def __init__(self, expression: str = ""):
-        self.message = f"Invalid sorting expression: {expression}"
+        message = f"Invalid sorting expression: {expression}"
+        super().__init__(message)
+        self.message = message
 
 
 class InvalidSortingColumn(Exception):
     def __init__(self, column: str = ""):
-        self.message = f"Invalid sorting column: {column}"
+        message = f"Invalid sorting column: {column}"
+        super().__init__(message)
+        self.message = message
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -57,6 +67,9 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def exception_handler(request: Request, exc: Exception):
+        logger.exception(
+            "Unhandled exception on %s %s", request.method, request.url.path
+        )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "INTERNAL SERVER ERROR"},

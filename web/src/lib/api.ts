@@ -1,12 +1,43 @@
+import type { PaginationState, SortingState } from "@/components/data-table/types";
+
 type QueryValue = string | number | boolean | undefined;
 
-interface ApiOptions extends RequestInit {
+type ApiOptions = RequestInit & {
   params?: Record<string, QueryValue>;
-}
+};
 
 type ErrorBody = {
   detail?: string | { message?: string } | { msg?: string }[];
 };
+
+export class ApiError extends Error {
+  status: number;
+  detail?: unknown;
+
+  constructor(message: string, status: number, detail?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+export function toListQueryParams({
+  pagination,
+  sorting,
+  search,
+}: {
+  pagination: PaginationState;
+  sorting: SortingState;
+  search: string;
+}): Record<string, QueryValue> {
+  return {
+    search,
+    sorting: sorting.map(({ id, desc }) => `${id}${desc ? " desc" : ""}`).join(","),
+    limit: pagination.pageSize,
+    offset: pagination.pageIndex * pagination.pageSize,
+  };
+}
 
 const baseUrl = import.meta.env.VITE_API_URL;
 
@@ -47,7 +78,11 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   const result = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(result, response.status));
+    throw new ApiError(
+      getErrorMessage(result, response.status),
+      response.status,
+      result?.detail,
+    );
   }
 
   return result as T;

@@ -1,61 +1,41 @@
-import { Button } from "@/components/ui/Button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/Dialog";
-import { ErrorText } from "@/components/ui/ErrorText";
-import { Spinner } from "@/components/ui/Spinner";
+import { ConfirmDeleteDialog } from "@/components/ui/ConfirmDeleteDialog";
 import { useDeleteSources } from "@/features/sources/hooks";
 
-type DeleteDialogProps = {
-  idsToDelete: Array<string>;
+type DeleteSourcesDialogProps = {
+  idsToDelete: string[];
   onClose: () => void;
+  onDeleted?: () => void;
 };
 
-export function DeleteSourcesDialog({ idsToDelete, onClose }: DeleteDialogProps) {
+export function DeleteSourcesDialog({
+  idsToDelete,
+  onClose,
+  onDeleted,
+}: DeleteSourcesDialogProps) {
   const { mutateAsync, isPending, error } = useDeleteSources();
-
-  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    try {
-      await mutateAsync({ ids: idsToDelete });
-      onClose();
-    } catch {
-      // Keep the dialog open on error
-    }
-  }
+  const count = idsToDelete.length;
 
   return (
-    <Dialog onClose={onClose} isBusy={isPending}>
-      <form noValidate onSubmit={handleSubmit}>
-        {/* Header */}
-        <DialogHeader>
-          <DialogTitle>Delete Confirmation</DialogTitle>
-        </DialogHeader>
-
-        {/* Content */}
-        <DialogContent>
-          <div className="space-y-4">
-            <p>Do you want to delete</p>
-            <p>{idsToDelete.join("\n")}</p>
-            {isPending && <Spinner label="Deleting sources..." />}
-            {error && <ErrorText message={error.message} />}
-          </div>
-        </DialogContent>
-
-        {/* Footer */}
-        <DialogFooter>
-          <Button type="button" onClick={onClose} disabled={isPending}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isPending}>
-            OK
-          </Button>
-        </DialogFooter>
-      </form>
-    </Dialog>
+    <ConfirmDeleteDialog
+      title="Delete Sources"
+      description={
+        <p>
+          Are you sure you want to delete{" "}
+          <strong>
+            {count} {count === 1 ? "source" : "sources"}
+          </strong>
+          ? Any videos belonging to {count === 1 ? "this source" : "these sources"} will
+          also be permanently deleted.
+        </p>
+      }
+      deletingLabel="Deleting sources..."
+      isPending={isPending}
+      error={error}
+      onConfirm={async () => {
+        await mutateAsync({ ids: idsToDelete });
+        onDeleted?.();
+      }}
+      onClose={onClose}
+    />
   );
 }

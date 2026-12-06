@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from "react";
+import { type ChangeEvent, type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
   Dialog,
@@ -21,8 +21,6 @@ import {
 import { SystemSelect } from "@/features/systems";
 import { toFieldErrors } from "@/lib/zod";
 
-// Shared modal form used by both CreateSourceDialog and EditSourceDialog.
-// The parent provides initial field values and the mutation state/submit handler.
 type SourceFormDialogProps = {
   title: string;
   initialValues: SourceFormValues;
@@ -42,24 +40,21 @@ export function SourceFormDialog({
   onSubmit,
   onClose,
 }: SourceFormDialogProps) {
-  // Keep all inputs as strings so React inputs remain controlled.
   const [formValues, setFormValues] = useState<SourceFormValues>(initialValues);
   const [formErrors, setFormErrors] = useState<SourceFormError>({});
 
   function updateField(name: keyof SourceFormValues, value: string) {
-    // Clear previous server error as soon as the user edits any field.
     if (error) resetError();
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    setFormErrors({});
+    setFormErrors((prev) => ({ ...prev, [name]: undefined }));
   }
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     updateField(e.target.name as keyof SourceFormValues, e.target.value);
   }
 
-  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // Guard against double submits while a request is in flight.
     if (isPending) return;
 
     const result = sourceFormSchema.safeParse(formValues);
@@ -77,16 +72,13 @@ export function SourceFormDialog({
   }
 
   return (
-    // `isBusy` prevents closing via Esc or backdrop while saving.
     <Dialog onClose={onClose} isBusy={isPending}>
-      {/* `noValidate` disables native browser tooltips so custom field errors render instead. */}
       <form noValidate onSubmit={handleSubmit}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
         <DialogContent>
-          {/* Disabling the fieldset disables all nested inputs during submission. */}
           <fieldset className="space-y-3" disabled={isPending}>
             <SystemSelect
               value={formValues.systemId}
@@ -117,6 +109,7 @@ export function SourceFormDialog({
                 label="Original Name"
                 name="nameOriginal"
                 placeholder="Enter original name"
+                error={formErrors.nameOriginal}
                 value={formValues.nameOriginal}
                 onChange={handleChange}
               />
@@ -124,16 +117,28 @@ export function SourceFormDialog({
                 label="Translated Name"
                 name="nameTranslated"
                 placeholder="Enter translated name"
+                error={formErrors.nameTranslated}
                 value={formValues.nameTranslated}
                 onChange={handleChange}
               />
             </div>
+
+            <Input
+              label="URL"
+              name="url"
+              type="url"
+              placeholder="https://..."
+              error={formErrors.url}
+              value={formValues.url}
+              onChange={handleChange}
+            />
 
             <div className="grid grid-cols-2 gap-3">
               <Input
                 label="Topic"
                 name="topic"
                 placeholder="Enter topic"
+                error={formErrors.topic}
                 value={formValues.topic}
                 onChange={handleChange}
               />
@@ -141,6 +146,7 @@ export function SourceFormDialog({
                 label="Niche"
                 name="niche"
                 placeholder="Enter niche"
+                error={formErrors.niche}
                 value={formValues.niche}
                 onChange={handleChange}
               />
@@ -151,6 +157,7 @@ export function SourceFormDialog({
               name="note"
               placeholder="Enter note"
               rows={2}
+              error={formErrors.note}
               value={formValues.note}
               onChange={handleChange}
             />
@@ -161,11 +168,16 @@ export function SourceFormDialog({
         </DialogContent>
 
         <DialogFooter>
-          <Button type="button" onClick={onClose} disabled={isPending}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isPending}
+          >
             Cancel
           </Button>
           <Button type="submit" disabled={isPending}>
-            OK
+            Save
           </Button>
         </DialogFooter>
       </form>

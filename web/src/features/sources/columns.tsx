@@ -4,12 +4,11 @@ import { PLATFORM_LABELS } from "@/features/sources/constants";
 import type { Source } from "@/features/sources/schemas";
 import { timeAgo } from "@/lib/formatters";
 
-export type SourceMeta = {
-  onEdit?: (source: Source) => void;
+export type SourceTableMeta = {
   onDelete?: (source: Source) => void;
 };
 
-export const columns: ColumnDef<Source, SourceMeta>[] = [
+export const columns: ColumnDef<Source, SourceTableMeta>[] = [
   createSelectColumn(),
   {
     id: "nameTranslated",
@@ -44,7 +43,7 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
   },
   {
     id: "url",
-    header: "Url",
+    header: "URL",
     className: "max-w-40",
     cell: ({ row }) => (row.url ? <span title={row.url}>{row.url}</span> : "-"),
   },

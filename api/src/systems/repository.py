@@ -5,29 +5,37 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort, SelectOption
+from src.core.sorting import build_order_by
 from src.systems.schemas import (
     System,
+    SystemPatchRequest,
     SystemRequest,
 )
 from src.utils.text import normalize_text
 
-_SORT_COLUMN_MAP = {
+_SYSTEM_SELECT_COLUMNS = """
+    id,
+    name,
+    description,
+    created_at,
+    updated_at
+"""
+
+SORTABLE_COLUMNS: dict[str, str] = {
+    "id": "id",
     "name": "name_sort",
     "description": "description_sort",
+    "createdAt": "created_at",
+    "updatedAt": "updated_at",
 }
 
 
-def build_system_search_text(
+def _build_system_search_text(
     system_id: str,
-    data: SystemRequest,
-):
-    return normalize_text(
-        [
-            system_id,
-            data.name,
-            data.description,
-        ]
-    )
+    name: str,
+    description: str | None,
+) -> str:
+    return normalize_text(system_id, name, description)
 
 
 async def list_systems(
@@ -37,33 +45,28 @@ async def list_systems(
     limit: int,
     offset: int,
 ) -> list[System]:
-    order_clauses = [
-        f"{_SORT_COLUMN_MAP.get(order.id, order.id)} {'DESC' if order.desc else 'ASC'} NULLS LAST"
-        for order in sorting
-    ]
-    order_clauses.append("id ASC")
-    order_by = ", ".join(order_clauses)
+    normalized_search = normalize_text(search)
+    order_by = build_order_by(sorting, SORTABLE_COLUMNS, tie_breaker="id ASC")
+
+    where_clause = ""
+    params: dict[str, object] = {
+        "limit": limit,
+        "offset": offset,
+    }
+    if normalized_search:
+        where_clause = "WHERE search_text LIKE :search"
+        params["search"] = f"%{normalized_search}%"
 
     result = await db.execute(
         text(f"""
-            SELECT
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
+            SELECT {_SYSTEM_SELECT_COLUMNS}
             FROM systems
-            WHERE search_text LIKE :search
+            {where_clause}
             ORDER BY {order_by}
             LIMIT :limit
             OFFSET :offset
-         """),
-        {
-            "search": f"%{normalize_text([search])}%",
-            "limit": limit,
-            "offset": offset,
-        },
+        """),
+        params,
     )
 
     rows = result.mappings().all()
@@ -89,13 +92,13 @@ async def create_system(
     data: SystemRequest,
 ) -> System:
     system_id = str(uuid4())
-    name_sort = normalize_text([data.name])
-    description_sort = normalize_text([data.description]) if data.description else None
-    search_text = build_system_search_text(system_id, data)
+    name_sort = normalize_text(data.name)
+    description_sort = normalize_text(data.description) or None
+    search_text = _build_system_search_text(system_id, data.name, data.description)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
-        text("""
+        text(f"""
             INSERT INTO systems (
                 id,
                 name,
@@ -116,14 +119,8 @@ async def create_system(
                 :created_at,
                 :updated_at
             )
-            RETURNING
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
-         """),
+            RETURNING {_SYSTEM_SELECT_COLUMNS}
+        """),
         {
             "id": system_id,
             "name": data.name,
@@ -144,14 +141,8 @@ async def get_system_by_id(
     system_id: UUID,
 ) -> System | None:
     result = await db.execute(
-        text("""
-            SELECT
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
+        text(f"""
+            SELECT {_SYSTEM_SELECT_COLUMNS}
             FROM systems
             WHERE id = :id
         """),
@@ -166,13 +157,18 @@ async def get_system_by_id(
 
 
 async def get_system_count(db: AsyncConnection, search: str) -> int:
+    normalized_search = normalize_text(search)
+    if not normalized_search:
+        result = await db.execute(text("SELECT COUNT(*) FROM systems"))
+        return result.scalar_one()
+
     result = await db.execute(
         text("""
             SELECT COUNT(*)
             FROM systems
-            WHERE search_text LIKE :search_query
+            WHERE search_text LIKE :search
         """),
-        {"search_query": f"%{normalize_text([search])}%"},
+        {"search": f"%{normalized_search}%"},
     )
 
     return result.scalar_one()
@@ -181,15 +177,27 @@ async def get_system_count(db: AsyncConnection, search: str) -> int:
 async def update_system(
     db: AsyncConnection,
     system_id: UUID,
-    data: SystemRequest,
+    data: SystemPatchRequest,
 ) -> System | None:
+    existing = await get_system_by_id(db, system_id)
+    if existing is None:
+        return None
+
+    fields_set = data.model_fields_set
+    name = (
+        data.name if "name" in fields_set and data.name is not None else existing.name
+    )
+    description = (
+        data.description if "description" in fields_set else existing.description
+    )
+
     system_id_str = str(system_id)
-    name_sort = normalize_text([data.name])
-    description_sort = normalize_text([data.description]) if data.description else None
-    search_text = build_system_search_text(system_id_str, data)
+    name_sort = normalize_text(name)
+    description_sort = normalize_text(description) or None
+    search_text = _build_system_search_text(system_id_str, name, description)
 
     result = await db.execute(
-        text("""
+        text(f"""
             UPDATE systems
             SET
                 name = :name,
@@ -200,19 +208,13 @@ async def update_system(
                 updated_at = :updated_at
             WHERE
                 id = :id
-            RETURNING
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
+            RETURNING {_SYSTEM_SELECT_COLUMNS}
         """),
         {
             "id": system_id_str,
-            "name": data.name,
+            "name": name,
             "name_sort": name_sort,
-            "description": data.description,
+            "description": description,
             "description_sort": description_sort,
             "search_text": search_text,
             "updated_at": datetime.now(UTC).isoformat(),

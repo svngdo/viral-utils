@@ -1,61 +1,41 @@
-import { Button } from "@/components/ui/Button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/Dialog";
-import { ErrorText } from "@/components/ui/ErrorText";
-import { Spinner } from "@/components/ui/Spinner";
+import { ConfirmDeleteDialog } from "@/components/ui/ConfirmDeleteDialog";
 import { useDeleteSystems } from "@/features/systems/hooks";
 
-type DeleteDialogProps = {
-  idsToDelete: Array<string>;
+type DeleteSystemsDialogProps = {
+  idsToDelete: string[];
   onClose: () => void;
+  onDeleted?: () => void;
 };
 
-export function DeleteSystemsDialog({ idsToDelete, onClose }: DeleteDialogProps) {
+export function DeleteSystemsDialog({
+  idsToDelete,
+  onClose,
+  onDeleted,
+}: DeleteSystemsDialogProps) {
   const { mutateAsync, isPending, error } = useDeleteSystems();
-
-  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    try {
-      await mutateAsync({ ids: idsToDelete });
-      onClose();
-    } catch {
-      // Keep the dialog open on error
-    }
-  }
+  const count = idsToDelete.length;
 
   return (
-    <Dialog onClose={onClose} isBusy={isPending}>
-      <form noValidate onSubmit={handleSubmit}>
-        {/* Header */}
-        <DialogHeader>
-          <DialogTitle>Delete Confirmation</DialogTitle>
-        </DialogHeader>
-
-        {/* Content */}
-        <DialogContent>
-          <div className="space-y-4">
-            <p>Do you want to delete</p>
-            <p>{idsToDelete.join("\n")}</p>
-            {isPending && <Spinner label="Deleting systems..." />}
-            {error && <ErrorText message={error.message} />}
-          </div>
-        </DialogContent>
-
-        {/* Footer */}
-        <DialogFooter>
-          <Button type="button" onClick={onClose} disabled={isPending}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isPending}>
-            OK
-          </Button>
-        </DialogFooter>
-      </form>
-    </Dialog>
+    <ConfirmDeleteDialog
+      title="Delete Systems"
+      description={
+        <p>
+          Are you sure you want to delete{" "}
+          <strong>
+            {count} {count === 1 ? "system" : "systems"}
+          </strong>
+          ? Any sources assigned to {count === 1 ? "this system" : "these systems"} will
+          be unassigned (not deleted).
+        </p>
+      }
+      deletingLabel="Deleting systems..."
+      isPending={isPending}
+      error={error}
+      onConfirm={async () => {
+        await mutateAsync({ ids: idsToDelete });
+        onDeleted?.();
+      }}
+      onClose={onClose}
+    />
   );
 }

@@ -8,58 +8,63 @@ import type { TableState } from "@/components/data-table/types";
 import {
   createSystem,
   deleteSystems,
-  getSystemOptions,
-  getSystems,
+  listSystemOptions,
+  listSystems,
   updateSystem,
 } from "@/features/systems/api";
+import { queryKeys } from "@/lib/queryKeys";
 
-const QUERY_KEYS = ["systems"];
-
-function useInvalidateSources() {
+function useInvalidateSystems(includeSources = false) {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.systems.all });
+    if (includeSources) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sources.all });
+    }
+  };
 }
 
 export function useSystemsQuery(tableState: TableState) {
   const { pagination, sorting, debouncedSearch } = tableState;
 
   return useQuery({
-    queryKey: [...QUERY_KEYS, pagination, sorting, debouncedSearch],
-    queryFn: () => getSystems({ pagination, sorting, search: debouncedSearch }),
+    queryKey: queryKeys.systems.list(pagination, sorting, debouncedSearch),
+    queryFn: ({ signal }) =>
+      listSystems({ pagination, sorting, search: debouncedSearch }, signal),
     placeholderData: keepPreviousData,
   });
 }
 
 export function useSystemOptions() {
   return useQuery({
-    queryKey: ["systems", "options"],
-    queryFn: getSystemOptions,
+    queryKey: queryKeys.systems.options(),
+    queryFn: ({ signal }) => listSystemOptions(signal),
   });
 }
 
 export function useCreateSystem() {
-  const invalidateSources = useInvalidateSources();
+  const invalidateSystems = useInvalidateSystems();
 
   return useMutation({
     mutationFn: createSystem,
-    onSuccess: invalidateSources,
+    onSuccess: invalidateSystems,
   });
 }
 
 export function useUpdateSystem() {
-  const invalidateSources = useInvalidateSources();
+  const invalidateSystemsAndSources = useInvalidateSystems(true);
 
   return useMutation({
     mutationFn: updateSystem,
-    onSuccess: invalidateSources,
+    onSuccess: invalidateSystemsAndSources,
   });
 }
 
 export function useDeleteSystems() {
-  const invalidateSources = useInvalidateSources();
+  const invalidateSystemsAndSources = useInvalidateSystems(true);
 
   return useMutation({
     mutationFn: deleteSystems,
-    onSuccess: invalidateSources,
+    onSuccess: invalidateSystemsAndSources,
   });
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
 
 export function Page({
   className,
@@ -8,9 +9,7 @@ export function Page({
   children: ReactNode;
 }) {
   return (
-    <main className={["flex w-full flex-col gap-3 p-3", className].join(" ")}>
-      {children}
-    </main>
+    <main className={cn("flex w-full flex-col gap-3 p-3", className)}>{children}</main>
   );
 }
 
@@ -35,5 +34,5 @@ export function PageContent({
   className?: string;
   children: ReactNode;
 }) {
-  return <div className={["flex flex-col gap-3", className].join(" ")}>{children}</div>;
+  return <div className={cn("flex flex-col gap-3", className)}>{children}</div>;
 }

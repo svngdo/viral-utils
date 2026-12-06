@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from "react";
+import { type ChangeEvent, type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
   Dialog,
@@ -19,7 +19,6 @@ import {
 } from "@/features/systems/schemas";
 import { toFieldErrors } from "@/lib/zod";
 
-// Shared modal form used by both CreateDialog and EditDialog.
 type SystemFormDialogProps = {
   title: string;
   initialValues: SystemFormValues;
@@ -43,13 +42,14 @@ export function SystemFormDialog({
   const [formErrors, setFormErrors] = useState<SystemFormError>({});
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
-    const { name, value } = e.target;
+    const name = e.target.name as keyof SystemFormValues;
+    const { value } = e.target;
     if (error) resetError();
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    setFormErrors({});
+    setFormErrors((prev) => ({ ...prev, [name]: undefined }));
   }
 
-  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isPending) return;
 
@@ -101,11 +101,16 @@ export function SystemFormDialog({
         </DialogContent>
 
         <DialogFooter>
-          <Button type="button" onClick={onClose} disabled={isPending}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isPending}
+          >
             Cancel
           </Button>
           <Button type="submit" disabled={isPending}>
-            OK
+            Save
           </Button>
         </DialogFooter>
       </form>

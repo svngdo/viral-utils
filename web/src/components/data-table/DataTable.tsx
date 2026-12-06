@@ -1,8 +1,10 @@
+import type { ReactNode, SyntheticEvent } from "react";
 import { DataTableHeader } from "@/components/data-table/DataTableHeader";
 import type { ColumnDef, Table } from "@/components/data-table/types";
 import { Spinner } from "@/components/ui/Spinner";
+import { cn } from "@/lib/cn";
 
-export function DataTable<TData, TMeta>({
+export function DataTable<TData, TMeta = unknown>({
   table,
   columns,
   isLoading,
@@ -19,18 +21,18 @@ export function DataTable<TData, TMeta>({
 }) {
   const rows = table.data;
 
-  function stopPropagation(e: React.SyntheticEvent) {
+  function stopPropagation(e: SyntheticEvent) {
     e.stopPropagation();
   }
 
   return (
     <div className="w-full overflow-x-auto">
       <table
-        className={[
+        className={cn(
           "w-full table-auto border-collapse",
           "[&_:is(th)]:text-left",
-          "[&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:truncate",
-        ].join(" ")}
+          "[&_:is(td,th)]:truncate [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2",
+        )}
       >
         <thead className="border-b border-gray-200">
           <tr>
@@ -48,26 +50,26 @@ export function DataTable<TData, TMeta>({
           ) : rows.length === 0 ? (
             <FullRow colSpan={columns.length}>{emptyMessage}</FullRow>
           ) : (
-            rows.map((row, index) => (
+            rows.map((row, rowIndex) => (
               <tr
-                key={table.getRowId(row, index)}
-                className={[
+                key={table.getRowId(row, rowIndex)}
+                className={cn(
                   "hover:bg-gray-50",
                   onRowDoubleClick && "cursor-pointer select-none",
-                ].join(" ")}
+                )}
                 onDoubleClick={() => onRowDoubleClick?.(row)}
               >
                 {columns.map((column) => (
                   <td
                     key={column.id}
-                    className={[
+                    className={cn(
                       column.className,
                       column.interactive && "cursor-default",
-                    ].join(" ")}
+                    )}
                     onDoubleClick={column.interactive ? stopPropagation : undefined}
                   >
                     {typeof column.cell === "function"
-                      ? column.cell({ table, row, column })
+                      ? column.cell({ table, row, rowIndex, column })
                       : column.cell}
                   </td>
                 ))}
@@ -80,13 +82,7 @@ export function DataTable<TData, TMeta>({
   );
 }
 
-function FullRow({
-  colSpan,
-  children,
-}: {
-  colSpan: number;
-  children: React.ReactNode;
-}) {
+function FullRow({ colSpan, children }: { colSpan: number; children: ReactNode }) {
   return (
     <tr className="text-center">
       <td colSpan={colSpan}>{children}</td>

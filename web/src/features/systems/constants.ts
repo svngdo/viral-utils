@@ -1,10 +1,6 @@
-import type { SystemFormError, SystemFormValues } from "@/features/systems/schemas";
+import type { SystemFormValues } from "@/features/systems/schemas";
 
-export const DEFAULT_SYSTEM_FORM_DATA: SystemFormValues = {
+export const DEFAULT_SYSTEM_FORM_VALUES: SystemFormValues = {
   name: "",
   description: "",
-};
-
-export const DEFAULT_SYSTEM_FORM_ERRORS: SystemFormError = {
-  ...DEFAULT_SYSTEM_FORM_DATA,
 };
