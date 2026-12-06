@@ -1,106 +1,106 @@
-import time
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Query, status
-from pydantic import UUID4, StringConstraints
+from fastapi import APIRouter, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
-from src.database import DbConnection
-from src.systems import repository as system_repo
-from src.systems.exceptions import SystemAlreadyExists, SystemNotFound
+from src.core.database import DB
+from src.core.schemas import BulkDeleteRequest, Page, SelectOption
+from src.core.sorting import parse_sorting
+from src.systems import repository as systems_repo
+from src.systems.exceptions import (
+    NoSystemsFoundError,
+    SystemNameExistsError,
+    SystemNotFoundError,
+)
 from src.systems.schemas import (
     System,
-    SystemCreate,
-    SystemResponse,
-    SystemSortBy,
-    SystemSortOrder,
-    SystemsPageResponse,
-    SystemUpdate,
+    SystemRequest,
 )
 
 router = APIRouter(prefix="/systems")
 
 
-def _to_response(system: System) -> SystemResponse:
-    return SystemResponse.model_validate(system, from_attributes=True)
-
-
-def _is_name_conflict(error: IntegrityError) -> bool:
-    return "systems.name" in str(error.orig)
-
-
-@router.post("/", status_code=status.HTTP_201_CREATED)
-def create_system(
-    payload: SystemCreate,
-    conn: DbConnection,
-) -> SystemResponse:
-    try:
-        time.sleep(1)
-        created = system_repo.create_system(payload, conn)
-    except IntegrityError as e:
-        if not _is_name_conflict(e):
-            raise
-        raise SystemAlreadyExists("System name already exists") from e
-    return _to_response(created)
-
-
-@router.get("/{system_id}", status_code=status.HTTP_200_OK)
-def get_system(system_id: UUID4, conn: DbConnection) -> SystemResponse:
-    system = system_repo.get_system(system_id, conn)
-    if system is None:
-        raise SystemNotFound()
-    return _to_response(system)
-
-
-@router.get("", status_code=status.HTTP_200_OK)
-def list_systems(
-    conn: DbConnection,
-    page: Annotated[int, Query(ge=0)],
+@router.get("")
+async def list_systems(
+    db: DB,
+    *,
+    search: str,
+    sorting: Annotated[str, Query()],
     limit: Annotated[int, Query(ge=1, le=100)],
-    search: Annotated[
-        str | None,
-        Query(),
-        StringConstraints(strip_whitespace=True),
-    ] = None,
-    sort_by: SystemSortBy = SystemSortBy.CREATED_AT,
-    sort_order: SystemSortOrder = SystemSortOrder.DESC,
-) -> SystemsPageResponse:
-    systems, total = system_repo.list_systems(
-        conn,
-        limit=limit,
-        offset=page * limit,
+    offset: Annotated[int, Query(ge=0)],
+) -> Page[System]:
+    parsed_sorting = parse_sorting(sorting, System)
+    systems = await systems_repo.list_systems(
+        db,
         search=search,
-        sort_by=sort_by,
-        sort_order=sort_order,
+        sorting=parsed_sorting,
+        limit=limit,
+        offset=offset,
     )
+    system_count = await systems_repo.get_system_count(db, search=search)
 
-    return SystemsPageResponse(
-        data=[_to_response(s) for s in systems],
-        total=total,
-        page_index=page,
-        page_size=limit,
-    )
+    return Page(page_items=systems, total_items=system_count)
 
 
-@router.patch("/{system_id}", status_code=status.HTTP_200_OK)
-def update_system(
-    system_id: UUID4, payload: SystemUpdate, conn: DbConnection
-) -> SystemResponse:
+@router.get("/options")
+async def list_system_options(db: DB) -> list[SelectOption]:
+    return await systems_repo.list_system_options(db)
+
+
+@router.post("")
+async def create_system(
+    db: DB,
+    *,
+    request: SystemRequest,
+) -> System:
     try:
-        time.sleep(1)
-        updated = system_repo.update_system(system_id, payload, conn)
-    except IntegrityError as e:
-        if not _is_name_conflict(e):
-            raise
-        raise SystemAlreadyExists("System name already exists") from e
+        return await systems_repo.create_system(db, request)
+    except IntegrityError:
+        raise SystemNameExistsError() from None
+    except Exception:
+        raise
+
+
+@router.get("/{system_id}")
+async def get_system(
+    db: DB,
+    *,
+    system_id: Annotated[UUID, Path()],
+) -> System:
+    system = await systems_repo.get_system_by_id(db, system_id)
+    if system is None:
+        raise SystemNotFoundError()
+    return system
+
+
+@router.patch("/{system_id}")
+async def update_system(
+    db: DB,
+    *,
+    system_id: UUID,
+    request: SystemRequest,
+) -> System:
+    try:
+        updated = await systems_repo.update_system(db, system_id, request)
+    except IntegrityError:
+        raise SystemNameExistsError() from None
 
     if updated is None:
-        raise SystemNotFound()
+        raise SystemNotFoundError()
 
-    return _to_response(updated)
+    return updated
 
 
-@router.delete("/{system_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_system(system_id: UUID4, conn: DbConnection) -> None:
-    if not system_repo.delete_system(system_id, conn):
-        raise SystemNotFound()
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_system(
+    db: DB,
+    *,
+    body: BulkDeleteRequest,
+) -> Response:
+    deleted_count = await systems_repo.delete_systems(db, body.ids)
+
+    if deleted_count == 0:
+        raise NoSystemsFoundError()
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

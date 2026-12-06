@@ -1,26 +1,54 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api";
+type QueryValue = string | number | boolean | undefined;
 
-export function apiUrl(path: string) {
-  return `${API_BASE_URL}${path}`;
+interface ApiOptions extends RequestInit {
+  params?: Record<string, QueryValue>;
 }
 
-export async function apiFetch(path: string, options?: RequestInit) {
-  return fetch(apiUrl(path), options);
+type ErrorBody = {
+  detail?: string | { message?: string } | { msg?: string }[];
+};
+
+const baseUrl = import.meta.env.VITE_API_URL;
+
+function getErrorMessage(result: ErrorBody | null, status: number): string {
+  const detail = result?.detail;
+  if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail) && typeof detail?.message === "string")
+    return detail.message;
+  if (Array.isArray(detail) && typeof detail[0]?.msg === "string") return detail[0].msg;
+  return `Request failed (${status})`;
 }
 
-export async function getApiErrorMessage(
-  response: Response,
-  fallback: string,
-): Promise<string> {
-  const body: unknown = await response.json().catch(() => null);
-
-  if (
-    typeof body === "object" &&
-    body !== null &&
-    "detail" in body &&
-    typeof body.detail === "string"
-  ) {
-    return body.detail;
+export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  if (!baseUrl?.trim()) {
+    throw new Error("Set VITE_API_URL in web/.env before making API requests");
   }
-  return fallback;
+
+  const { params, ...requestOptions } = options;
+
+  const url = new URL(`${baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`);
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined) {
+      url.searchParams.set(key, String(value));
+    }
+  }
+
+  const headers = new Headers(requestOptions.headers);
+  if (requestOptions.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(url, { ...requestOptions, headers });
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(result, response.status));
+  }
+
+  return result as T;
 }

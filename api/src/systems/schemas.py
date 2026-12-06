@@ -1,75 +1,25 @@
-from enum import StrEnum
-from typing import Annotated, Self
+from datetime import datetime
+from typing import Annotated
 
-from pydantic import (
-    UUID4,
-    BaseModel,
-    StringConstraints,
-    field_validator,
-    model_validator,
-)
+from pydantic import UUID4, StringConstraints
 
-from src.schemas import ApiModel
+from src.core.schemas import BaseSchema
 
 SystemName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=2, max_length=256)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=2, max_length=255),
 ]
 
-SystemDescription = Annotated[str, StringConstraints(max_length=10_000)]
 
-
-class System(BaseModel):
+class System(BaseSchema):
     id: UUID4
     name: SystemName
-    description: SystemDescription | None = None
-    created_at: int
-    updated_at: int
+    description: str | None
+    search_text: str | None
+    created_at: datetime
+    updated_at: datetime
 
 
-class SystemCreate(ApiModel):
+class SystemRequest(BaseSchema):
     name: SystemName
-    description: SystemDescription | None = None
-
-
-class SystemUpdate(ApiModel):
-    name: SystemName | None = None
-    description: SystemDescription | None = None
-
-    @field_validator("name")
-    @classmethod
-    def validate_name(cls, value: str | None) -> str:
-        if value is None:
-            raise ValueError("name cannot be null")
-        return value
-
-    @model_validator(mode="after")
-    def require_change(self) -> Self:
-        if not self.model_fields_set:
-            raise ValueError("At least one field must be provided")
-        return self
-
-
-class SystemResponse(BaseModel):
-    id: UUID4
-    name: SystemName
-    description: SystemDescription | None = None
-
-
-class SystemSortBy(StrEnum):
-    ID = "id"
-    NAME = "name"
-    DESCRIPTION = "description"
-    CREATED_AT = "created_at"
-    UPDATED_AT = "updated_at"
-
-
-class SystemSortOrder(StrEnum):
-    ASC = "asc"
-    DESC = "desc"
-
-
-class SystemsPageResponse(BaseModel):
-    data: list[SystemResponse]
-    total: int
-    page_index: int
-    page_size: int
+    description: str | None = None

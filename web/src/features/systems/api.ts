@@ -1,101 +1,56 @@
-import type { PaginationState, SortingState } from "@tanstack/react-table";
-import {
-  parseSystemPageDTO,
-  type SystemPage,
-  toSystem,
-} from "@/features/systems/types";
-import { apiFetch } from "@/lib/api";
+import type { PaginationState, SortingState } from "@/components/data-table/types";
+import type { System, SystemFormData } from "@/features/systems/schemas";
+import { api } from "@/lib/api";
+import type { Page, SelectOption } from "@/lib/types";
 
-// export async function createSystem(payload: CreateSystemPayload): Promise<System> {
-//   const response = await apiFetch("systems", {
-//     method: "POST",
-//     headers: {
-//       "Content-Type": "application/json",
-//     },
-//     body: JSON.stringify(payload),
-//   });
-
-//   if (!response.ok) {
-//     const message = await getApiErrorMessage(
-//       response,
-//       "Could not create system. Please try again",
-//     );
-//     throw new Error(message);
-//   }
-
-//   return (await response.json()) as System;
-// }
-
-export async function fetchSystems(
-  {
-    sorting,
-    search,
-    pagination,
-  }: {
-    sorting: SortingState;
-    search: string;
-    pagination: PaginationState;
-  },
-  signal?: AbortSignal,
-): Promise<SystemPage> {
-  const sortFieldMap: Record<string, string> = {
-    createdAt: "created_at",
-    updatedAt: "updated_at",
-  };
-
-  const sort = sorting[0];
-  const sortBy = sort ? (sortFieldMap[sort.id] ?? sort.id) : "created_at";
-  const sortOrder = sort ? (sort.desc ? "desc" : "asc") : "desc";
-
-  const searchParams = new URLSearchParams({
-    page: String(pagination.pageIndex),
-    limit: String(pagination.pageSize),
-    search,
-    sort_by: sortBy,
-    sort_order: sortOrder,
+export async function getSystems(params: {
+  pagination: PaginationState;
+  sorting: SortingState;
+  search: string;
+}): Promise<Page<System>> {
+  return await api<Page<System>>("/systems", {
+    params: {
+      search: params.search,
+      sorting: params.sorting
+        .map(({ id, desc }) => `${id}${desc ? " desc" : ""}`)
+        .join(","),
+      limit: params.pagination.pageSize,
+      offset: params.pagination.pageIndex * params.pagination.pageSize,
+    },
   });
-
-  const response = await apiFetch(`/systems?${searchParams}`, {
-    signal,
-  });
-  if (!response.ok) {
-    throw new Error(`Failed to load systems (${response.status})`);
-  }
-
-  const dto = parseSystemPageDTO(await response.json());
-  return {
-    data: dto.data.map(toSystem),
-    total: dto.total,
-    pageIndex: dto.page_index,
-    pageSize: dto.page_size,
-  };
 }
 
-// export async function updateSystem(
-//   id: string,
-//   payload: UpdateSystemPayload,
-//   signal?: AbortSignal,
-// ): Promise<System> {
-//   const response = await apiFetch(`/systems/${id}`, {
-//     method: "PATCH",
-//     headers: {
-//       "Content-Type": "application/json",
-//     },
-//     body: JSON.stringify(payload),
-//     signal,
-//   });
+export async function getSystemOptions(): Promise<SelectOption[]> {
+  return await api<SelectOption[]>("/systems/options", { method: "GET" });
+}
 
-//   if (!response.ok) {
-//     const message = await getApiErrorMessage(
-//       response,
-//       "Could not update system. Please try again",
-//     );
-//     throw new Error(message);
-//   }
+export async function createSystem({
+  data,
+}: {
+  data: SystemFormData;
+}): Promise<System> {
+  return await api<System>("/systems", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
 
-//   return (await response.json()) as System;
-// }
+export async function updateSystem({
+  id,
+  data,
+}: {
+  id: string;
+  data: SystemFormData;
+}): Promise<System> {
+  return await api<System>(`/systems/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
 
-// export async function deleteSystems(_ids: string[]) {}
-
-// export async function syncSystems(_ids: string[]) {}
+export async function deleteSystems({ ids }: { ids: Array<string> }): Promise<void> {
+  await api<void>("/systems", {
+    method: "DELETE",
+    body: JSON.stringify({ ids }),
+  });
+}

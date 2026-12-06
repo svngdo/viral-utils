@@ -1,17 +1,13 @@
 import { useEffect, useState } from "react";
 
-export function useDebounce<T>(value: T, delayMs: number): T {
-  const [debouncedValue, setDebouncedValue] = useState(value);
+export function useDebounce<T>(value: T, delay: number = 300) {
+  const [debounced, setDebounced] = useState<T>(value);
 
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delayMs);
+    const timeout = setTimeout(() => setDebounced(value), delay);
 
-    return () => {
-      clearTimeout(timeout); // cancels the pending update if value changes again before delay finishes
-    };
-  }, [value, delayMs]);
+    return () => clearTimeout(timeout);
+  }, [value, delay]);
 
-  return debouncedValue;
+  return debounced;
 }

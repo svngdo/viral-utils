@@ -1,37 +1,38 @@
-import logging
+from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, FastAPI, Request, status
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from src.exceptions import AppException
-from src.systems.router import router as system_router
-
-logger = logging.getLogger(__name__)
-
-app = FastAPI(title="Viral Utils")
+from src.core.database import engine
+from src.core.exceptions import register_exception_handlers
+from src.sources.router import router as sources_router
+from src.systems.router import router as systems_router
 
 
-@app.exception_handler(AppException)
-async def app_exception_handler(request: Request, error: AppException) -> JSONResponse:
-    return JSONResponse(
-        status_code=error.status_code, content={"detail": error.content}
-    )
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Everything before `yield` runs once on startup; everything after runs on shutdown.
+    yield
+    # Dispose pooled async DB connections and aiosqlite threads cleanly on shutdown/reload.
+    await engine.dispose()
 
 
-@app.exception_handler(Exception)
-async def global_exception_handler(request: Request, error: Exception) -> JSONResponse:
-    logger.error(
-        "Unhandled exception for %s %s",
-        request.method,
-        request.url.path,
-        exc_info=(type(error), error, error.__traceback__),
-    )
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error."},
-    )
+app = FastAPI(lifespan=lifespan)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-api_router = APIRouter(prefix="/api")
-app.include_router(api_router)
-api_router.include_router(system_router)
+# Routers
+app.include_router(systems_router)
+app.include_router(sources_router)
+
+# Global exception handler
+register_exception_handlers(app)

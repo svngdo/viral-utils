@@ -1,128 +1,241 @@
-from uuid import UUID
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
 
-from sqlalchemy import Connection, RowMapping, delete, func, insert, select, update
+from sqlalchemy import bindparam, text
+from sqlalchemy.ext.asyncio import AsyncConnection
 
-from src.metadata import systems
+from src.core.schemas import ColumnSort, SelectOption
 from src.systems.schemas import (
     System,
-    SystemCreate,
-    SystemSortBy,
-    SystemSortOrder,
-    SystemUpdate,
+    SystemRequest,
 )
-from src.utils.text import normalize_search
+from src.utils.text import normalize_text
+
+_SORT_COLUMN_MAP = {
+    "name": "name_sort",
+    "description": "description_sort",
+}
 
 
-def _to_dto(row: RowMapping) -> System:
-    return System.model_validate(row)
-
-
-def create_system(data: SystemCreate, conn: Connection) -> System:
-    values = data.model_dump()
-    values["search_text"] = normalize_search(
-        " ".join(filter(None, [data.name, data.description]))
-    )
-    stmt = insert(systems).values(**values).returning(*systems.c)
-    row = conn.execute(stmt).mappings().one()
-    return _to_dto(row)
-
-
-def get_system(system_id: UUID, conn: Connection) -> System | None:
-    print("system_id:", repr(system_id), type(system_id))
-    print("database:", conn.engine.url.render_as_string(hide_password=True))
-    print("transaction:", conn.in_transaction())
-    stmt = select(systems).where(systems.c.id == system_id)
-    row = conn.execute(stmt).mappings().one_or_none()
-    print(row)
-    return _to_dto(row) if row is not None else None
-
-
-def list_systems(
-    conn: Connection,
-    *,
-    limit: int,
-    offset: int,
-    search: str | None,
-    sort_by: SystemSortBy,
-    sort_order: SystemSortOrder,
-) -> tuple[list[System], int]:
-    conditions = []
-
-    if search:
-        normalized_search = normalize_search(search)
-
-        if normalized_search:
-            conditions.append(
-                systems.c.search_text.contains(
-                    normalized_search,
-                    autoescape=True,
-                )
-            )
-
-    sort_columns = {
-        SystemSortBy.ID: systems.c.id,
-        SystemSortBy.NAME: func.lower(systems.c.name),
-        SystemSortBy.DESCRIPTION: func.lower(systems.c.description),
-        SystemSortBy.CREATED_AT: systems.c.created_at,
-        SystemSortBy.UPDATED_AT: systems.c.updated_at,
-    }
-
-    sort_column = sort_columns[sort_by]
-
-    if sort_order == SystemSortOrder.DESC:
-        order_expression = [sort_column.desc()]
-    else:
-        order_expression = [sort_column.asc()]
-    order_expression.extend(
+def build_system_search_text(
+    system_id: str,
+    data: SystemRequest,
+):
+    return normalize_text(
         [
-            systems.c.updated_at.desc(),
-            systems.c.created_at.desc(),
-            systems.c.id.asc(),
+            system_id,
+            data.name,
+            data.description,
         ]
     )
 
-    data_stmt = (
-        select(systems)
-        .where(*conditions)
-        .order_by(*order_expression)
-        .limit(limit)
-        .offset(offset)
+
+async def list_systems(
+    db: AsyncConnection,
+    search: str,
+    sorting: list[ColumnSort],
+    limit: int,
+    offset: int,
+) -> list[System]:
+    order_clauses = [
+        f"{_SORT_COLUMN_MAP.get(order.id, order.id)} {'DESC' if order.desc else 'ASC'} NULLS LAST"
+        for order in sorting
+    ]
+    order_clauses.append("id ASC")
+    order_by = ", ".join(order_clauses)
+
+    result = await db.execute(
+        text(f"""
+            SELECT
+                id,
+                name,
+                description,
+                search_text,
+                created_at,
+                updated_at
+            FROM systems
+            WHERE search_text LIKE :search
+            ORDER BY {order_by}
+            LIMIT :limit
+            OFFSET :offset
+         """),
+        {
+            "search": f"%{normalize_text([search])}%",
+            "limit": limit,
+            "offset": offset,
+        },
     )
 
-    count_stmt = select(func.count()).select_from(systems).where(*conditions)
+    rows = result.mappings().all()
 
-    rows = conn.execute(data_stmt).mappings().all()
-    total = conn.execute(count_stmt).scalar_one()
-
-    return [_to_dto(row) for row in rows], total
+    return [System.model_validate(row) for row in rows]
 
 
-def update_system(
-    system_id: UUID, data: SystemUpdate, conn: Connection
+async def list_system_options(db: AsyncConnection) -> list[SelectOption]:
+    result = await db.execute(
+        text("""
+            SELECT id, name
+            FROM systems
+            ORDER BY name_sort ASC, id ASC
+        """)
+    )
+
+    rows = result.mappings().all()
+    return [SelectOption.model_validate(row) for row in rows]
+
+
+async def create_system(
+    db: AsyncConnection,
+    data: SystemRequest,
+) -> System:
+    system_id = str(uuid4())
+    name_sort = normalize_text([data.name])
+    description_sort = normalize_text([data.description]) if data.description else None
+    search_text = build_system_search_text(system_id, data)
+    now = datetime.now(UTC).isoformat()
+
+    result = await db.execute(
+        text("""
+            INSERT INTO systems (
+                id,
+                name,
+                name_sort,
+                description,
+                description_sort,
+                search_text,
+                created_at,
+                updated_at
+            )
+            VALUES (
+                :id,
+                :name,
+                :name_sort,
+                :description,
+                :description_sort,
+                :search_text,
+                :created_at,
+                :updated_at
+            )
+            RETURNING
+                id,
+                name,
+                description,
+                search_text,
+                created_at,
+                updated_at
+         """),
+        {
+            "id": system_id,
+            "name": data.name,
+            "name_sort": name_sort,
+            "description": data.description,
+            "description_sort": description_sort,
+            "search_text": search_text,
+            "created_at": now,
+            "updated_at": now,
+        },
+    )
+
+    return System.model_validate(result.mappings().one())
+
+
+async def get_system_by_id(
+    db: AsyncConnection,
+    system_id: UUID,
 ) -> System | None:
-    existing = get_system(system_id, conn)
-    if existing is None:
-        return None
-
-    changes = data.model_dump(exclude_unset=True)
-
-    name = changes.get("name", existing.name)
-    description = changes.get("description", existing.description)
-
-    changes["search_text"] = normalize_search(
-        " ".join(filter(None, [name, description]))
+    result = await db.execute(
+        text("""
+            SELECT
+                id,
+                name,
+                description,
+                search_text,
+                created_at,
+                updated_at
+            FROM systems
+            WHERE id = :id
+        """),
+        {
+            "id": str(system_id),
+        },
     )
-    stmt = (
-        update(systems)
-        .where(systems.c.id == system_id)
-        .values(**changes)
-        .returning(*systems.c)
+
+    row = result.mappings().one_or_none()
+
+    return System.model_validate(row) if row else None
+
+
+async def get_system_count(db: AsyncConnection, search: str) -> int:
+    result = await db.execute(
+        text("""
+            SELECT COUNT(*)
+            FROM systems
+            WHERE search_text LIKE :search_query
+        """),
+        {"search_query": f"%{normalize_text([search])}%"},
     )
-    row = conn.execute(stmt).mappings().one_or_none()
-    return _to_dto(row) if row is not None else None
+
+    return result.scalar_one()
 
 
-def delete_system(system_id: UUID, conn: Connection) -> bool:
-    stmt = delete(systems).where(systems.c.id == system_id).returning(systems.c.id)
-    deleted_id = conn.execute(stmt).scalar_one_or_none()
-    return deleted_id is not None
+async def update_system(
+    db: AsyncConnection,
+    system_id: UUID,
+    data: SystemRequest,
+) -> System | None:
+    system_id_str = str(system_id)
+    name_sort = normalize_text([data.name])
+    description_sort = normalize_text([data.description]) if data.description else None
+    search_text = build_system_search_text(system_id_str, data)
+
+    result = await db.execute(
+        text("""
+            UPDATE systems
+            SET
+                name = :name,
+                name_sort = :name_sort,
+                description = :description,
+                description_sort = :description_sort,
+                search_text = :search_text,
+                updated_at = :updated_at
+            WHERE
+                id = :id
+            RETURNING
+                id,
+                name,
+                description,
+                search_text,
+                created_at,
+                updated_at
+        """),
+        {
+            "id": system_id_str,
+            "name": data.name,
+            "name_sort": name_sort,
+            "description": data.description,
+            "description_sort": description_sort,
+            "search_text": search_text,
+            "updated_at": datetime.now(UTC).isoformat(),
+        },
+    )
+
+    row = result.mappings().one_or_none()
+
+    return System.model_validate(row) if row else None
+
+
+async def delete_systems(
+    db: AsyncConnection,
+    system_ids: list[UUID],
+) -> int:
+    if not system_ids:
+        return 0
+
+    stmt = text("""
+        DELETE FROM systems
+        WHERE id IN :ids
+    """).bindparams(bindparam("ids", expanding=True))
+
+    result = await db.execute(stmt, {"ids": [str(i) for i in system_ids]})
+
+    return result.rowcount

@@ -1,150 +1,95 @@
-import {
-  type ColumnDef,
-  type ColumnVisibilityState,
-  type OnChangeFn,
-  type PaginationState,
-  type RowData,
-  type RowSelectionState,
-  type SortingState,
-  useTable,
-} from "@tanstack/react-table";
-import { useState } from "react";
-import { Pagination } from "@/components/data-table/DataTablePagination";
-import { ViewOptions } from "@/components/data-table/DataTableViewOptions";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { type DataTableFeatures, features } from "@/lib/table/features";
+import { DataTableHeader } from "@/components/data-table/DataTableHeader";
+import type { ColumnDef, Table } from "@/components/data-table/types";
+import { Spinner } from "@/components/ui/Spinner";
 
-interface DataTableProps<TData extends RowData> {
-  getRowId?: (row: TData) => string;
-  columns: ColumnDef<DataTableFeatures, TData>[];
-  data: TData[];
-  rowCount: number;
-  isLoading: boolean;
-  sorting: SortingState;
-  search: string;
-  pagination: PaginationState;
-  onSortingChange: OnChangeFn<SortingState>;
-  onSearchChange: (value: string) => void;
-  onPaginationChange: OnChangeFn<PaginationState>;
-}
-
-export function DataTable<TData extends RowData>({
-  getRowId,
+export function DataTable<TData, TMeta>({
+  table,
   columns,
-  data,
-  rowCount,
   isLoading,
-  sorting,
-  onSortingChange,
-  search,
-  onSearchChange,
-  pagination,
-  onPaginationChange,
-}: DataTableProps<TData>) {
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  loadingMessage,
+  emptyMessage = "No results.",
+  onRowDoubleClick,
+}: {
+  table: Table<TData, TMeta>;
+  columns: ColumnDef<TData, TMeta>[];
+  isLoading?: boolean;
+  loadingMessage?: string;
+  emptyMessage?: string;
+  onRowDoubleClick?: (row: TData) => void;
+}) {
+  const rows = table.data;
 
-  const table = useTable({
-    getRowId,
-    features,
-    data,
-    columns,
-    rowCount,
-    state: {
-      sorting,
-      columnVisibility,
-      rowSelection,
-      pagination,
-    },
-    onSortingChange,
-    onPaginationChange,
-    onRowSelectionChange: setRowSelection,
-    onColumnVisibilityChange: setColumnVisibility,
-    manualSorting: true,
-    manualFiltering: true,
-    manualPagination: true,
-  });
-
-  const rows = table.getRowModel().rows;
+  function stopPropagation(e: React.SyntheticEvent) {
+    e.stopPropagation();
+  }
 
   return (
-    <>
-      {/* Toolbar */}
-      <div className="flex items-center py-4">
-        <Input
-          placeholder="Search..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="max-w-sm"
-        />
-        <ViewOptions table={table} />
-      </div>
-
-      {/* Table */}
-      <div className="relative overflow-hidden rounded-md border">
-        <Table className="table-fixed">
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    className={
-                      header.id === "select" || header.id === "actions"
-                        ? "w-10 whitespace-nowrap"
-                        : undefined
-                    }
-                  >
-                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                  </TableHead>
-                ))}
-              </TableRow>
+    <div className="w-full overflow-x-auto">
+      <table
+        className={[
+          "w-full table-auto border-collapse",
+          "[&_:is(th)]:text-left",
+          "[&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:truncate",
+        ].join(" ")}
+      >
+        <thead className="border-b border-gray-200">
+          <tr>
+            {columns.map((column) => (
+              <DataTableHeader key={column.id} table={table} column={column} />
             ))}
-          </TableHeader>
+          </tr>
+        </thead>
 
-          <TableBody>
-            {/* Existing rows */}
-            {rows.length > 0 ? (
-              rows.map((row) => {
-                return (
-                  <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        <table.FlexRender cell={cell} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                );
-              })
-            ) : isLoading ? (
-              /* First load */
-              <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  Loading...
-                </TableCell>
-              </TableRow>
-            ) : (
-              /* Loaded but empty */
-              <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+        <tbody className="divide-y divide-gray-200">
+          {isLoading ? (
+            <FullRow colSpan={columns.length}>
+              <Spinner label={loadingMessage} />
+            </FullRow>
+          ) : rows.length === 0 ? (
+            <FullRow colSpan={columns.length}>{emptyMessage}</FullRow>
+          ) : (
+            rows.map((row, index) => (
+              <tr
+                key={table.getRowId(row, index)}
+                className={[
+                  "hover:bg-gray-50",
+                  onRowDoubleClick && "cursor-pointer select-none",
+                ].join(" ")}
+                onDoubleClick={() => onRowDoubleClick?.(row)}
+              >
+                {columns.map((column) => (
+                  <td
+                    key={column.id}
+                    className={[
+                      column.className,
+                      column.interactive && "cursor-default",
+                    ].join(" ")}
+                    onDoubleClick={column.interactive ? stopPropagation : undefined}
+                  >
+                    {typeof column.cell === "function"
+                      ? column.cell({ table, row, column })
+                      : column.cell}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
-      {/* Pagination */}
-      <Pagination table={table} />
-    </>
+function FullRow({
+  colSpan,
+  children,
+}: {
+  colSpan: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <tr className="text-center">
+      <td colSpan={colSpan}>{children}</td>
+    </tr>
   );
 }
