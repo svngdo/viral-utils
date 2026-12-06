@@ -25,9 +25,7 @@ export default function Douyin() {
     handleCreateUser,
     handleDeleteUser,
     handleDeleteVideo,
-    handleDownloadActiveVideos,
     handleDownloadSelectedUsers,
-    handleFetchActiveUsers,
     handleFetchSelectedUsers,
     handleNextVideoPage,
     handlePreviousVideoPage,
@@ -119,9 +117,7 @@ export default function Douyin() {
         videoSearchQuery={videoSearchQuery}
         onCancelDownloadJob={handleCancelDownloadJob}
         onCancelFetchJob={handleCancelFetchJob}
-        onDownloadActiveVideos={handleDownloadActiveVideos}
         onDownloadSelectedUsers={handleDownloadSelectedUsers}
-        onFetchActiveUsers={handleFetchActiveUsers}
         onFetchSelectedUsers={handleFetchSelectedUsers}
         onUserSearchChange={setUserSearchQuery}
         onUserSystemFilterChange={setUserSystemFilter}

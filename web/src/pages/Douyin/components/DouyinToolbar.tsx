@@ -13,8 +13,8 @@ import {
 } from "@/components/ui/select";
 import DouyinJobToolbarStatus from "@/pages/Douyin/components/DouyinJobToolbarStatus";
 import type { DouyinUserStatus } from "@/pages/Douyin/types";
-import type { JobEvent, ProgressEvent, StatusEvent } from "@/pages/Video/types";
 import type { System } from "@/pages/Systems/types";
+import type { JobEvent, ProgressEvent, StatusEvent } from "@/pages/Video/types";
 
 interface DouyinToolbarProps {
   activeTab: "users" | "videos";
@@ -34,9 +34,7 @@ interface DouyinToolbarProps {
   videoSearchQuery: string;
   onCancelDownloadJob: () => void;
   onCancelFetchJob: () => void;
-  onDownloadActiveVideos: () => void;
   onDownloadSelectedUsers: () => void;
-  onFetchActiveUsers: () => void;
   onFetchSelectedUsers: () => void;
   onUserSearchChange: (value: string) => void;
   onUserSystemFilterChange: (value: number | "all" | "none") => void;
@@ -79,9 +77,7 @@ export default function DouyinToolbar({
   videoSearchQuery,
   onCancelDownloadJob,
   onCancelFetchJob,
-  onDownloadActiveVideos,
   onDownloadSelectedUsers,
-  onFetchActiveUsers,
   onFetchSelectedUsers,
   onUserSearchChange,
   onUserSystemFilterChange,
@@ -99,9 +95,7 @@ export default function DouyinToolbar({
   // Sync and download jobs can be started for either "active" records or
   // selected records. The scope lets the matching button become the cancel
   // button while the other same-type button stays disabled.
-  const syncActiveRunning = isFetchJobRunning && syncJobScope === "active";
   const syncSelectedRunning = isFetchJobRunning && syncJobScope === "selected";
-  const downloadActiveRunning = isDownloadJobRunning && downloadJobScope === "active";
   const downloadSelectedRunning = isDownloadJobRunning && downloadJobScope === "selected";
 
   // A cancelling job is still owned by the backend. Keep related controls
@@ -121,9 +115,7 @@ export default function DouyinToolbar({
         <PageActions className="min-w-0 flex-1 sm:justify-start">
           <Select
             value={userStatusFilter}
-            onValueChange={(value) =>
-              onUserStatusFilterChange(value as DouyinUserStatus | "all")
-            }
+            onValueChange={(value) => onUserStatusFilterChange(value as DouyinUserStatus | "all")}
           >
             <SelectTrigger className="w-full sm:w-36">
               <SelectValue placeholder="Status" />
@@ -143,9 +135,7 @@ export default function DouyinToolbar({
           <Select
             value={String(userSystemFilter)}
             onValueChange={(value) =>
-              onUserSystemFilterChange(
-                value === "all" || value === "none" ? value : Number(value),
-              )
+              onUserSystemFilterChange(value === "all" || value === "none" ? value : Number(value))
             }
           >
             <SelectTrigger className="w-full sm:w-44">
@@ -167,23 +157,6 @@ export default function DouyinToolbar({
           <Button
             type="button"
             variant="outline"
-            // Sync-active cannot start during loading, download work, cancellation,
-            // or while a different sync scope is already running.
-            disabled={
-              loading ||
-              isDownloadJobRunning ||
-              syncCancelling ||
-              (isFetchJobRunning && !syncActiveRunning)
-            }
-            title={syncActiveRunning ? "Cancel sync active" : undefined}
-            onClick={syncActiveRunning ? onCancelFetchJob : onFetchActiveUsers}
-          >
-            {syncActiveRunning ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-            {syncActiveRunning ? getRunningLabel("Syncing", syncEvents) : "Sync active"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
             // Sync-selected has the same job guards as sync-active, plus it
             // needs at least one selected user unless it is already running.
             disabled={
@@ -198,25 +171,6 @@ export default function DouyinToolbar({
           >
             {syncSelectedRunning ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
             {syncSelectedRunning ? getRunningLabel("Syncing", syncEvents) : "Sync"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            // Download-active is blocked by fetch/sync work because both jobs
-            // operate on Douyin data and should not compete for page state.
-            disabled={
-              loading ||
-              isFetchJobRunning ||
-              downloadCancelling ||
-              (isDownloadJobRunning && !downloadActiveRunning)
-            }
-            title={downloadActiveRunning ? "Cancel download active" : undefined}
-            onClick={downloadActiveRunning ? onCancelDownloadJob : onDownloadActiveVideos}
-          >
-            {downloadActiveRunning ? <LoaderCircle className="animate-spin" /> : <Download />}
-            {downloadActiveRunning
-              ? getRunningLabel("Downloading", downloadEvents)
-              : "Download active"}
           </Button>
           <Button
             type="button"
