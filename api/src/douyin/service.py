@@ -111,7 +111,9 @@ async def _translate_text(text: str | None) -> str | None:
 async def _translate_video_titles(
     videos: list[dict[str, Any]],
 ) -> list[str | None]:
-    titles = await asyncio.gather(*[_translate_text(video["title"]) for video in videos])
+    titles = await asyncio.gather(
+        *[_translate_text(video["title"]) for video in videos]
+    )
     return list(titles)
 
 
@@ -489,7 +491,9 @@ async def fetch_selected_user_videos(
                 e.message,
                 existing.sec_uid,
             )
-            yield LogEvent(message=f"Skipped {_display_user_name(existing)}: {e.message}")
+            yield LogEvent(
+                message=f"Skipped {_display_user_name(existing)}: {e.message}"
+            )
 
         completed += 1
         yield ProgressEvent(done=completed, total=total)
@@ -560,7 +564,7 @@ async def _get_video_download_path(video: Video, db: Connection) -> Path:
     elif user_translated_name:
         path = settings.source_dir / user_translated_name
     else:
-        path = settings.source_dir
+        path = settings.source_dir / "No System"
 
     # strip hashtags from title
     stem = "untitled"
@@ -593,7 +597,7 @@ async def download_video(video: Video, db: Connection) -> tuple[Video, bool]:
                     return video, True
             except Exception:
                 logger.error(
-                    "Error during download - attempt=%d - aweme_id=%d",
+                    "Error during download - attempt=%d - aweme_id=%s",
                     attempt + 1,
                     video.aweme_id,
                 )
