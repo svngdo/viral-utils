@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     @property
     def db_path(self) -> Path:
-        return self.app_dir / ".app.db"
+        return self.app_dir / "v0.db"
 
     @property
     def config_dir(self) -> Path:
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
 
     @property
     def archive_dir(self) -> Path:
-        return self.app_dir / "4-archives"
+        return self.app_dir / "4-archive"
 
     @property
     def download_dir(self) -> Path:
