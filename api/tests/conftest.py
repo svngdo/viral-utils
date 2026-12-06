@@ -19,6 +19,11 @@ def make_alembic_cfg() -> Config:
     return alembic_cfg
 
 
+@pytest.fixture(autouse=True)
+def test_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PORT", "8000")
+
+
 @pytest.fixture
 def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "test.db"
