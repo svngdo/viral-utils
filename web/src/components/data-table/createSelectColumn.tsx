@@ -10,7 +10,11 @@ export function createSelectColumn<
       table.data.length > 0 && (
         <input
           type="checkbox"
+          aria-label="Select all rows on page"
           className="mx-auto block size-5"
+          ref={(el) => {
+            if (el) el.indeterminate = table.isSomePageRowsSelected;
+          }}
           checked={table.isAllPageRowsSelected}
           onChange={() => table.toggleAllPageRowsSelected()}
         />
@@ -19,6 +23,7 @@ export function createSelectColumn<
     cell: ({ table, row }) => (
       <input
         type="checkbox"
+        aria-label="Select row"
         className="mx-auto block size-5"
         checked={!!table.rowSelection[row.id]}
         onChange={() => table.togglePageRowSelected(row.id)}

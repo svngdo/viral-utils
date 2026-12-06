@@ -30,7 +30,7 @@ export function DataTableToolbar({
           ].join(" ")}
         />
 
-        <span className="shrink-0 text-sm text-gray-500">
+        <span className="shrink-0 text-gray-500 text-sm">
           {isUpdating ? "Updating..." : ""}
         </span>
       </div>

@@ -12,8 +12,9 @@ export function SearchInput({
   return (
     <input
       type="search"
+      aria-label={placeholder}
       placeholder={placeholder}
-      className="rounded-md border px-3 py-2 text-sm font-medium"
+      className="rounded-md border px-3 py-2 font-medium text-sm"
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />

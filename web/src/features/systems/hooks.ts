@@ -15,7 +15,7 @@ import {
 
 const QUERY_KEYS = ["systems"];
 
-function useInvalidateSources() {
+function useInvalidateSystems() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
 }
@@ -38,28 +38,34 @@ export function useSystemOptions() {
 }
 
 export function useCreateSystem() {
-  const invalidateSources = useInvalidateSources();
+  const invalidateSystems = useInvalidateSystems();
 
   return useMutation({
     mutationFn: createSystem,
-    onSuccess: invalidateSources,
+    onSuccess: invalidateSystems,
   });
 }
 
 export function useUpdateSystem() {
-  const invalidateSources = useInvalidateSources();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: updateSystem,
-    onSuccess: invalidateSources,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
+      queryClient.invalidateQueries({ queryKey: ["sources"] });
+    },
   });
 }
 
 export function useDeleteSystems() {
-  const invalidateSources = useInvalidateSources();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: deleteSystems,
-    onSuccess: invalidateSources,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
+      queryClient.invalidateQueries({ queryKey: ["sources"] });
+    },
   });
 }

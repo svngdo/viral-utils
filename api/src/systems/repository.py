@@ -5,22 +5,34 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort, SelectOption
+from src.core.sorting import build_order_by
 from src.systems.schemas import (
     System,
     SystemRequest,
 )
 from src.utils.text import normalize_text
 
-_SORT_COLUMN_MAP = {
+SORTABLE_COLUMNS: dict[str, str] = {
+    "id": "id",
     "name": "name_sort",
     "description": "description_sort",
+    "createdAt": "created_at",
+    "updatedAt": "updated_at",
 }
 
+_SYSTEM_COLUMNS = """
+    id,
+    name,
+    description,
+    created_at,
+    updated_at
+"""
 
-def build_system_search_text(
+
+def _build_system_search_text(
     system_id: str,
     data: SystemRequest,
-):
+) -> str:
     return normalize_text(
         [
             system_id,
@@ -37,33 +49,24 @@ async def list_systems(
     limit: int,
     offset: int,
 ) -> list[System]:
-    order_clauses = [
-        f"{_SORT_COLUMN_MAP.get(order.id, order.id)} {'DESC' if order.desc else 'ASC'} NULLS LAST"
-        for order in sorting
-    ]
-    order_clauses.append("id ASC")
-    order_by = ", ".join(order_clauses)
+    order_by = build_order_by(sorting, SORTABLE_COLUMNS, tie_breaker="id")
+    normalized_search = normalize_text([search])
+
+    where_clause = "WHERE search_text LIKE :search" if normalized_search else ""
+    params: dict[str, object] = {"limit": limit, "offset": offset}
+    if normalized_search:
+        params["search"] = f"%{normalized_search}%"
 
     result = await db.execute(
         text(f"""
-            SELECT
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
+            SELECT {_SYSTEM_COLUMNS}
             FROM systems
-            WHERE search_text LIKE :search
+            {where_clause}
             ORDER BY {order_by}
             LIMIT :limit
             OFFSET :offset
-         """),
-        {
-            "search": f"%{normalize_text([search])}%",
-            "limit": limit,
-            "offset": offset,
-        },
+        """),
+        params,
     )
 
     rows = result.mappings().all()
@@ -91,11 +94,11 @@ async def create_system(
     system_id = str(uuid4())
     name_sort = normalize_text([data.name])
     description_sort = normalize_text([data.description]) if data.description else None
-    search_text = build_system_search_text(system_id, data)
+    search_text = _build_system_search_text(system_id, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
-        text("""
+        text(f"""
             INSERT INTO systems (
                 id,
                 name,
@@ -116,14 +119,8 @@ async def create_system(
                 :created_at,
                 :updated_at
             )
-            RETURNING
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
-         """),
+            RETURNING {_SYSTEM_COLUMNS}
+        """),
         {
             "id": system_id,
             "name": data.name,
@@ -144,14 +141,8 @@ async def get_system_by_id(
     system_id: UUID,
 ) -> System | None:
     result = await db.execute(
-        text("""
-            SELECT
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
+        text(f"""
+            SELECT {_SYSTEM_COLUMNS}
             FROM systems
             WHERE id = :id
         """),
@@ -166,14 +157,18 @@ async def get_system_by_id(
 
 
 async def get_system_count(db: AsyncConnection, search: str) -> int:
-    result = await db.execute(
-        text("""
-            SELECT COUNT(*)
-            FROM systems
-            WHERE search_text LIKE :search_query
-        """),
-        {"search_query": f"%{normalize_text([search])}%"},
-    )
+    normalized_search = normalize_text([search])
+    if normalized_search:
+        result = await db.execute(
+            text("""
+                SELECT COUNT(*)
+                FROM systems
+                WHERE search_text LIKE :search_query
+            """),
+            {"search_query": f"%{normalized_search}%"},
+        )
+    else:
+        result = await db.execute(text("SELECT COUNT(*) FROM systems"))
 
     return result.scalar_one()
 
@@ -186,10 +181,10 @@ async def update_system(
     system_id_str = str(system_id)
     name_sort = normalize_text([data.name])
     description_sort = normalize_text([data.description]) if data.description else None
-    search_text = build_system_search_text(system_id_str, data)
+    search_text = _build_system_search_text(system_id_str, data)
 
     result = await db.execute(
-        text("""
+        text(f"""
             UPDATE systems
             SET
                 name = :name,
@@ -200,13 +195,7 @@ async def update_system(
                 updated_at = :updated_at
             WHERE
                 id = :id
-            RETURNING
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
+            RETURNING {_SYSTEM_COLUMNS}
         """),
         {
             "id": system_id_str,

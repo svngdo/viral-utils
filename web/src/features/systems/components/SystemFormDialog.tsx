@@ -46,7 +46,7 @@ export function SystemFormDialog({
     const { name, value } = e.target;
     if (error) resetError();
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    setFormErrors({});
+    setFormErrors((prev) => ({ ...prev, [name]: undefined }));
   }
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {

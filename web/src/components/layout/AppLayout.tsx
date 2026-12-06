@@ -8,7 +8,7 @@ const NAV_ITEMS = [
 export function AppLayout() {
   return (
     <div className="min-h-screen bg-white text-gray-900">
-      <nav className="flex items-center gap-4 border-b border-gray-200 px-3 py-2">
+      <nav className="flex items-center gap-4 border-gray-200 border-b px-3 py-2">
         <span className="font-semibold text-gray-900">Viral Utils</span>
         <div className="flex items-center gap-2">
           {NAV_ITEMS.map((item) => (
@@ -17,7 +17,7 @@ export function AppLayout() {
               to={item.to}
               className={({ isActive }) =>
                 [
-                  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  "rounded-md px-3 py-1.5 font-medium text-sm transition-colors",
                   isActive
                     ? "bg-gray-900 text-white"
                     : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",

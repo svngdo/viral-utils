@@ -50,7 +50,7 @@ export function SourceFormDialog({
     // Clear previous server error as soon as the user edits any field.
     if (error) resetError();
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    setFormErrors({});
+    setFormErrors((prev) => ({ ...prev, [name]: undefined }));
   }
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {

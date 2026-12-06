@@ -10,16 +10,20 @@ SystemName = Annotated[
     StringConstraints(strip_whitespace=True, min_length=2, max_length=255),
 ]
 
+SystemDescription = Annotated[
+    str,
+    StringConstraints(max_length=2000),
+]
+
 
 class System(BaseSchema):
     id: UUID4
-    name: SystemName
+    name: str
     description: str | None
-    search_text: str | None
     created_at: datetime
     updated_at: datetime
 
 
 class SystemRequest(BaseSchema):
     name: SystemName
-    description: str | None = None
+    description: SystemDescription | None = None

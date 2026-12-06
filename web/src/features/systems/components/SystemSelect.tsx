@@ -17,7 +17,7 @@ export function SystemSelect({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={selectId} className="block text-sm font-medium text-gray-700">
+      <label htmlFor={selectId} className="block font-medium text-gray-700 text-sm">
         {label}
       </label>
 
@@ -45,7 +45,7 @@ export function SystemSelect({
       </select>
 
       {error && (
-        <p id={`${selectId}-error`} className="text-sm text-red-600">
+        <p id={`${selectId}-error`} className="text-red-600 text-sm">
           {error}
         </p>
       )}

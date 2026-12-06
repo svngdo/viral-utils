@@ -1,15 +1,24 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_API_DIR = Path(__file__).resolve().parents[2]
+
 
 class Settings(BaseSettings):
-    port: int
-    database_dialect: str
-    database_driver: str
-    database_path: str
+    port: int = 8000
+    database_dialect: str = "sqlite"
+    database_driver: str = "aiosqlite"
+    database_path: str = "./viral-utils.db"
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+    ]
 
-    model_config = SettingsConfigDict(env_file=(".env", ".env.prod"))
+    model_config = SettingsConfigDict(env_file=_API_DIR / ".env")
 
     @property
     def async_database_url(self) -> str:
@@ -21,5 +30,5 @@ class Settings(BaseSettings):
 
 
 @lru_cache
-def get_settings():
+def get_settings() -> Settings:
     return Settings()

@@ -57,11 +57,11 @@ export function Dialog({ onClose, children, isBusy = false }: DialogProps) {
 }
 
 export function DialogHeader({ children }: { children: ReactNode }) {
-  return <div className="mb-4 border-b border-gray-200 pb-2">{children}</div>;
+  return <div className="mb-4 border-gray-200 border-b pb-2">{children}</div>;
 }
 
 export function DialogTitle({ children }: { children: ReactNode }) {
-  return <h2 className="text-lg font-semibold">{children}</h2>;
+  return <h2 className="font-semibold text-lg">{children}</h2>;
 }
 
 export function DialogContent({ children }: { children: ReactNode }) {

@@ -1,10 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Path, Query, Response, status
+from fastapi import APIRouter, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
-from src.core.database import DB
+from src.core.database import DB, ReadDB
 from src.core.schemas import BulkDeleteRequest, Page
 from src.core.sorting import parse_sorting
 from src.sources import repository as sources_repo
@@ -13,21 +13,25 @@ from src.sources.exceptions import (
     SourceExternalIdExistsError,
     SourceNotFoundError,
 )
-from src.sources.schemas import Source, SourceRequest
+from src.sources.schemas import Source, SourcePatchRequest, SourceRequest
 
 router = APIRouter(prefix="/sources")
 
 
+def _is_unique_source_error(exc: IntegrityError) -> bool:
+    return "UNIQUE constraint failed" in str(exc.orig)
+
+
 @router.get("")
 async def list_sources(
-    db: DB,
+    db: ReadDB,
     *,
-    search: str,
-    sorting: Annotated[str, Query()],
-    limit: Annotated[int, Query(ge=1, le=100)],
-    offset: Annotated[int, Query(ge=0)],
+    search: str = "",
+    sorting: str = "",
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[Source]:
-    parsed_sorting = parse_sorting(sorting, Source)
+    parsed_sorting = parse_sorting(sorting, sources_repo.SORTABLE_COLUMNS)
     sources = await sources_repo.list_sources(
         db,
         search=search,
@@ -48,17 +52,17 @@ async def create_source(
 ) -> Source:
     try:
         return await sources_repo.create_source(db, request)
-    except IntegrityError:
-        raise SourceExternalIdExistsError() from None
-    except Exception:
+    except IntegrityError as exc:
+        if _is_unique_source_error(exc):
+            raise SourceExternalIdExistsError() from None
         raise
 
 
 @router.get("/{source_id}")
 async def get_source(
-    db: DB,
+    db: ReadDB,
     *,
-    source_id: Annotated[UUID, Path()],
+    source_id: UUID,
 ) -> Source:
     source = await sources_repo.get_source_by_id(db, source_id)
     if source is None:
@@ -71,12 +75,14 @@ async def update_source(
     db: DB,
     *,
     source_id: UUID,
-    request: SourceRequest,
+    request: SourcePatchRequest,
 ) -> Source:
     try:
         updated = await sources_repo.update_source(db, source_id, request)
-    except IntegrityError:
-        raise SourceExternalIdExistsError() from None
+    except IntegrityError as exc:
+        if _is_unique_source_error(exc):
+            raise SourceExternalIdExistsError() from None
+        raise
 
     if updated is None:
         raise SourceNotFoundError()
@@ -85,7 +91,7 @@ async def update_source(
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_source(
+async def delete_sources(
     db: DB,
     *,
     body: BulkDeleteRequest,

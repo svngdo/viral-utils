@@ -13,8 +13,16 @@ export function DataTableHeader<TData, TMeta>({
       ? column.header({ table, column })
       : column.header;
 
+  const ariaSort = column.sortable
+    ? sort
+      ? sort.desc
+        ? "descending"
+        : "ascending"
+      : "none"
+    : undefined;
+
   return (
-    <th key={column.id} className={column.className}>
+    <th aria-sort={ariaSort} className={column.className}>
       {column.sortable ? (
         <button
           type="button"

@@ -11,17 +11,23 @@ import { Spinner } from "@/components/ui/Spinner";
 import { useDeleteSystems } from "@/features/systems/hooks";
 
 type DeleteDialogProps = {
-  idsToDelete: Array<string>;
+  idsToDelete: string[];
   onClose: () => void;
+  onDeleted?: (deletedCount: number) => void;
 };
 
-export function DeleteSystemsDialog({ idsToDelete, onClose }: DeleteDialogProps) {
+export function DeleteSystemsDialog({
+  idsToDelete,
+  onClose,
+  onDeleted,
+}: DeleteDialogProps) {
   const { mutateAsync, isPending, error } = useDeleteSystems();
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
       await mutateAsync({ ids: idsToDelete });
+      onDeleted?.(idsToDelete.length);
       onClose();
     } catch {
       // Keep the dialog open on error
@@ -39,8 +45,17 @@ export function DeleteSystemsDialog({ idsToDelete, onClose }: DeleteDialogProps)
         {/* Content */}
         <DialogContent>
           <div className="space-y-4">
-            <p>Do you want to delete</p>
-            <p>{idsToDelete.join("\n")}</p>
+            <p>
+              Are you sure you want to delete{" "}
+              <strong>
+                {idsToDelete.length} {idsToDelete.length === 1 ? "system" : "systems"}
+              </strong>
+              ?
+            </p>
+            <p className="text-red-600 text-sm">
+              Warning: deleting a system will permanently delete all sources and videos
+              linked to it.
+            </p>
             {isPending && <Spinner label="Deleting systems..." />}
             {error && <ErrorText message={error.message} />}
           </div>

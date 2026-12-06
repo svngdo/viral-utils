@@ -29,10 +29,10 @@ export function DataTable<TData, TMeta>({
         className={[
           "w-full table-auto border-collapse",
           "[&_:is(th)]:text-left",
-          "[&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:truncate",
+          "[&_:is(td,th)]:truncate [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2",
         ].join(" ")}
       >
-        <thead className="border-b border-gray-200">
+        <thead className="border-gray-200 border-b">
           <tr>
             {columns.map((column) => (
               <DataTableHeader key={column.id} table={table} column={column} />

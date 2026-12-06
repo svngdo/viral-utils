@@ -11,17 +11,23 @@ import { Spinner } from "@/components/ui/Spinner";
 import { useDeleteSources } from "@/features/sources/hooks";
 
 type DeleteDialogProps = {
-  idsToDelete: Array<string>;
+  idsToDelete: string[];
   onClose: () => void;
+  onDeleted?: (deletedCount: number) => void;
 };
 
-export function DeleteSourcesDialog({ idsToDelete, onClose }: DeleteDialogProps) {
+export function DeleteSourcesDialog({
+  idsToDelete,
+  onClose,
+  onDeleted,
+}: DeleteDialogProps) {
   const { mutateAsync, isPending, error } = useDeleteSources();
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
       await mutateAsync({ ids: idsToDelete });
+      onDeleted?.(idsToDelete.length);
       onClose();
     } catch {
       // Keep the dialog open on error
@@ -39,8 +45,13 @@ export function DeleteSourcesDialog({ idsToDelete, onClose }: DeleteDialogProps)
         {/* Content */}
         <DialogContent>
           <div className="space-y-4">
-            <p>Do you want to delete</p>
-            <p>{idsToDelete.join("\n")}</p>
+            <p>
+              Are you sure you want to delete{" "}
+              <strong>
+                {idsToDelete.length} {idsToDelete.length === 1 ? "source" : "sources"}
+              </strong>
+              ?
+            </p>
             {isPending && <Spinner label="Deleting sources..." />}
             {error && <ErrorText message={error.message} />}
           </div>

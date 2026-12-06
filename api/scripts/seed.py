@@ -2,7 +2,7 @@ import asyncio
 
 from sqlalchemy import text
 
-from src.core.database import engine
+from src.core.database import get_engine
 from src.systems.repository import create_system
 from src.systems.schemas import SystemRequest
 
@@ -491,6 +491,7 @@ SYSTEMS = [
 
 
 async def seed_db():
+    engine = get_engine()
     try:
         async with engine.begin() as db:
             for item in SYSTEMS:

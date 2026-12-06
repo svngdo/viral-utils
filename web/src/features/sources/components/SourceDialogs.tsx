@@ -13,9 +13,11 @@ export type DialogState =
 export function SourceDialogs({
   dialog,
   onClose,
+  onDeleted,
 }: {
   dialog: DialogState;
   onClose: () => void;
+  onDeleted?: (deletedCount: number) => void;
 }) {
   switch (dialog?.type) {
     case "create":
@@ -23,7 +25,13 @@ export function SourceDialogs({
     case "edit":
       return <EditSourceDialog sourceToEdit={dialog.source} onClose={onClose} />;
     case "delete":
-      return <DeleteSourcesDialog idsToDelete={dialog.ids} onClose={onClose} />;
+      return (
+        <DeleteSourcesDialog
+          idsToDelete={dialog.ids}
+          onClose={onClose}
+          onDeleted={onDeleted}
+        />
+      );
     default:
       return null;
   }

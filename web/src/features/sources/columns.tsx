@@ -66,6 +66,9 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
     className: "w-px text-right",
     cell: ({ row, table }) => (
       <div className="space-x-2">
+        <Button variant="outline" onClick={() => table.meta.onEdit?.(row)}>
+          Edit
+        </Button>
         <Button variant="secondary" onClick={() => table.meta.onDelete?.(row)}>
           Delete
         </Button>
