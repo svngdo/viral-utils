@@ -44,6 +44,9 @@ async def list_systems(
     order_clauses.append("id ASC")
     order_by = ", ".join(order_clauses)
 
+    search_text = normalize_text([search])
+    where_clause = "WHERE search_text LIKE :search" if search_text else ""
+
     result = await db.execute(
         text(f"""
             SELECT
@@ -54,13 +57,13 @@ async def list_systems(
                 created_at,
                 updated_at
             FROM systems
-            WHERE search_text LIKE :search
+            {where_clause}
             ORDER BY {order_by}
             LIMIT :limit
             OFFSET :offset
          """),
         {
-            "search": f"%{normalize_text([search])}%",
+            "search": f"%{search_text}%",
             "limit": limit,
             "offset": offset,
         },
@@ -166,13 +169,16 @@ async def get_system_by_id(
 
 
 async def get_system_count(db: AsyncConnection, search: str) -> int:
+    search_text = normalize_text([search])
+    where_clause = "WHERE search_text LIKE :search_query" if search_text else ""
+
     result = await db.execute(
-        text("""
+        text(f"""
             SELECT COUNT(*)
             FROM systems
-            WHERE search_text LIKE :search_query
+            {where_clause}
         """),
-        {"search_query": f"%{normalize_text([search])}%"},
+        {"search_query": f"%{search_text}%"},
     )
 
     return result.scalar_one()

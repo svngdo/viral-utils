@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     database_dialect: str
     database_driver: str
     database_path: str
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
 
     model_config = SettingsConfigDict(env_file=(".env", ".env.prod"))
 

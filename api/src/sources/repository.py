@@ -17,7 +17,6 @@ _SOURCE_COLUMNS = """
     external_id,
     name_original,
     name_translated,
-    url,
     topic,
     niche,
     note,
@@ -43,12 +42,10 @@ async def _build_source_search_text(
     search_text = normalize_text(
         [
             source_id,
-            system_name,
             data.platform,
             data.external_id,
             data.name_original,
             data.name_translated,
-            data.url,
             data.topic,
             data.niche,
             data.note,
@@ -65,7 +62,6 @@ _SOURCE_SELECT_COLUMNS = """
     sources.external_id,
     sources.name_original,
     sources.name_translated,
-    sources.url,
     sources.topic,
     sources.niche,
     sources.note,
@@ -95,12 +91,18 @@ async def list_sources(
     order_clauses.append("sources.id ASC")
     order_by = ", ".join(order_clauses)
 
+    where_clause = (
+        "WHERE (sources.search_text LIKE :search OR systems.name_sort LIKE :search)"
+        if search_text
+        else ""
+    )
+
     result = await db.execute(
         text(f"""
             SELECT {_SOURCE_SELECT_COLUMNS}
             FROM sources
             LEFT JOIN systems ON sources.system_id = systems.id
-            WHERE sources.search_text LIKE :search
+            {where_clause}
             ORDER BY {order_by}
             LIMIT :limit
             OFFSET :offset
@@ -122,7 +124,9 @@ async def create_source(
     data: SourceRequest,
 ) -> Source:
     source_id = str(uuid4())
-    search_text, system_name = await _build_source_search_text(db, source_id, data)
+    search_text, system_name = await _build_source_search_text(
+        db, source_id, data
+    )
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -137,7 +141,6 @@ async def create_source(
                 :external_id,
                 :name_original,
                 :name_translated,
-                :url,
                 :topic,
                 :niche,
                 :note,
@@ -155,7 +158,6 @@ async def create_source(
             "external_id": data.external_id,
             "name_original": data.name_original,
             "name_translated": data.name_translated,
-            "url": data.url,
             "topic": data.topic,
             "niche": data.niche,
             "note": data.note,
@@ -192,13 +194,21 @@ async def get_source_by_id(
 
 
 async def get_source_count(db: AsyncConnection, search: str) -> int:
+    search_text = normalize_text([search])
+    where_clause = (
+        "WHERE (sources.search_text LIKE :search_query OR systems.name_sort LIKE :search_query)"
+        if search_text
+        else ""
+    )
+
     result = await db.execute(
-        text("""
+        text(f"""
             SELECT COUNT(*)
             FROM sources
-            WHERE search_text LIKE :search_query
+            LEFT JOIN systems ON sources.system_id = systems.id
+            {where_clause}
         """),
-        {"search_query": f"%{normalize_text([search])}%"},
+        {"search_query": f"%{search_text}%"},
     )
 
     return result.scalar_one()
@@ -210,7 +220,9 @@ async def update_source(
     data: SourceRequest,
 ) -> Source | None:
     source_id_str = str(source_id)
-    search_text, system_name = await _build_source_search_text(db, source_id_str, data)
+    search_text, system_name = await _build_source_search_text(
+        db, source_id_str, data
+    )
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -222,7 +234,6 @@ async def update_source(
                 external_id = :external_id,
                 name_original = :name_original,
                 name_translated = :name_translated,
-                url = :url,
                 topic = :topic,
                 niche = :niche,
                 note = :note,
@@ -239,7 +250,6 @@ async def update_source(
             "external_id": data.external_id,
             "name_original": data.name_original,
             "name_translated": data.name_translated,
-            "url": data.url,
             "topic": data.topic,
             "niche": data.niche,
             "note": data.note,

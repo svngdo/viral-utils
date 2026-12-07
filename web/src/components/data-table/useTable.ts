@@ -136,6 +136,11 @@ export function useTable<T, M>({
   /**
    * Filtering
    */
+  function handleSetSearch(value: string) {
+    setSearch(value);
+    setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
+    clearRowSelection();
+  }
 
   /**
    * Row Selection
@@ -206,7 +211,7 @@ export function useTable<T, M>({
 
     // Search
     search,
-    setSearch,
+    setSearch: handleSetSearch,
     debouncedSearch,
 
     // Row Selection

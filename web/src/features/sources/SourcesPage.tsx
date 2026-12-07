@@ -37,6 +37,13 @@ export function SourcesPage() {
     ...tableState,
   });
 
+  function handleDeleted(deletedCount: number) {
+    table.clearRowSelection();
+    if (deletedCount >= table.data.length && table.pageIndex > 0) {
+      table.setPageIndex(table.pageIndex - 1);
+    }
+  }
+
   return (
     <Page>
       <PageHeader>
@@ -74,7 +81,11 @@ export function SourcesPage() {
         )}
       </PageContent>
 
-      <SourceDialogs dialog={dialogs.dialog} onClose={dialogs.close} />
+      <SourceDialogs
+        dialog={dialogs.dialog}
+        onClose={dialogs.close}
+        onDeleted={handleDeleted}
+      />
     </Page>
   );
 }

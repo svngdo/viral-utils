@@ -165,7 +165,6 @@ def transfer_sources():
                 external_id,
                 name_original,
                 name_translated,
-                url,
                 topic,
                 niche,
                 note,
@@ -181,7 +180,6 @@ def transfer_sources():
                 :external_id,
                 :name_original,
                 :name_translated,
-                :url,
                 :topic,
                 :niche,
                 :note,
@@ -204,7 +202,6 @@ def transfer_sources():
                     "external_id": row["sec_uid"],
                     "name_original": row["name"],
                     "name_translated": row["translated_name"],
-                    "url": "https://douyin.com/user/" + row["sec_uid"],
                     "search_text": normalize_text(
                         [
                             f"{uuid.uuid4()!s}",
@@ -213,7 +210,6 @@ def transfer_sources():
                             row["sec_uid"],
                             row["name"],
                             row["translated_name"],
-                            f"https://douyin.com/user/{row['sec_uid']}",
                             row["topic"],
                             row["niche"],
                             row["note"],

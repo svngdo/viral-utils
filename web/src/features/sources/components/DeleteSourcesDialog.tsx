@@ -13,15 +13,21 @@ import { useDeleteSources } from "@/features/sources/hooks";
 type DeleteDialogProps = {
   idsToDelete: Array<string>;
   onClose: () => void;
+  onDeleted?: (deletedCount: number) => void;
 };
 
-export function DeleteSourcesDialog({ idsToDelete, onClose }: DeleteDialogProps) {
+export function DeleteSourcesDialog({
+  idsToDelete,
+  onClose,
+  onDeleted,
+}: DeleteDialogProps) {
   const { mutateAsync, isPending, error } = useDeleteSources();
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
       await mutateAsync({ ids: idsToDelete });
+      onDeleted?.(idsToDelete.length);
       onClose();
     } catch {
       // Keep the dialog open on error

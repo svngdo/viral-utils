@@ -5,40 +5,46 @@ import { EditSourceDialog } from "@/features/sources/components/EditSourceDialog
 import type { Source } from "@/features/sources/schemas";
 
 export type DialogState =
-	| { type: "create" }
-	| { type: "edit"; source: Source }
-	| { type: "delete"; ids: string[] }
-	| null;
+  | { type: "create" }
+  | { type: "edit"; source: Source }
+  | { type: "delete"; ids: string[] }
+  | null;
 
 export function SourceDialogs({
-	dialog,
-	onClose,
+  dialog,
+  onClose,
+  onDeleted,
 }: {
-	dialog: DialogState;
-	onClose: () => void;
+  dialog: DialogState;
+  onClose: () => void;
+  onDeleted?: (deletedCount: number) => void;
 }) {
-	switch (dialog?.type) {
-		case "create":
-			return <CreateSourceDialog onClose={onClose} />;
-		case "edit":
-			return (
-				<EditSourceDialog sourceToEdit={dialog.source} onClose={onClose} />
-			);
-		case "delete":
-			return <DeleteSourcesDialog idsToDelete={dialog.ids} onClose={onClose} />;
-		default:
-			return null;
-	}
+  switch (dialog?.type) {
+    case "create":
+      return <CreateSourceDialog onClose={onClose} />;
+    case "edit":
+      return <EditSourceDialog sourceToEdit={dialog.source} onClose={onClose} />;
+    case "delete":
+      return (
+        <DeleteSourcesDialog
+          idsToDelete={dialog.ids}
+          onClose={onClose}
+          onDeleted={onDeleted}
+        />
+      );
+    default:
+      return null;
+  }
 }
 
 export function useSourceDialogs() {
-	const [dialog, setDialog] = useState<DialogState>(null);
+  const [dialog, setDialog] = useState<DialogState>(null);
 
-	return {
-		dialog,
-		openCreate: () => setDialog({ type: "create" }),
-		openEdit: (source: Source) => setDialog({ type: "edit", source }),
-		openDelete: (ids: string[]) => setDialog({ type: "delete", ids }),
-		close: () => setDialog(null),
-	};
+  return {
+    dialog,
+    openCreate: () => setDialog({ type: "create" }),
+    openEdit: (source: Source) => setDialog({ type: "edit", source }),
+    openDelete: (ids: string[]) => setDialog({ type: "delete", ids }),
+    close: () => setDialog(null),
+  };
 }

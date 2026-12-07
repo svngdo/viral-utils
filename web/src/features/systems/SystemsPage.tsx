@@ -37,6 +37,13 @@ export function SystemsPage() {
     ...tableState,
   });
 
+  function handleDeleted(deletedCount: number) {
+    table.clearRowSelection();
+    if (deletedCount >= table.data.length && table.pageIndex > 0) {
+      table.setPageIndex(table.pageIndex - 1);
+    }
+  }
+
   return (
     <Page>
       <PageHeader>
@@ -65,6 +72,7 @@ export function SystemsPage() {
             <DataTable
               table={table}
               columns={columns}
+              isLoading={isPending}
               onRowDoubleClick={dialogs.openEdit}
             />
 
@@ -73,7 +81,11 @@ export function SystemsPage() {
         )}
       </PageContent>
 
-      <SystemDialogs dialog={dialogs.dialog} onClose={dialogs.close} />
+      <SystemDialogs
+        dialog={dialogs.dialog}
+        onClose={dialogs.close}
+        onDeleted={handleDeleted}
+      />
     </Page>
   );
 }

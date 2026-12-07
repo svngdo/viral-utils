@@ -21,8 +21,20 @@ export function Textarea({ ref, id, label, rows, error, ...props }: TextareaProp
         ref={ref}
         id={textareaId}
         rows={rows}
-        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm`}
+        className={[
+          "w-full rounded-md border bg-white px-3 py-2 text-sm outline-none",
+          "placeholder:text-gray-400 focus:ring-2",
+          error
+            ? "border-red-500 focus:border-red-500 focus:ring-red-100"
+            : "border-gray-300 focus:border-gray-500 focus:ring-gray-200",
+        ].join(" ")}
       />
+
+      {error && (
+        <p id={`${textareaId}-error`} className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

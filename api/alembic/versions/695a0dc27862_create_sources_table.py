@@ -27,7 +27,6 @@ def upgrade() -> None:
             external_id     TEXT NOT NULL,
             name_original   TEXT,
             name_translated TEXT,
-            url             TEXT,
             topic           TEXT,
             niche           TEXT,
             note            TEXT,
