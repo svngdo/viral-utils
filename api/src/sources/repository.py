@@ -127,7 +127,9 @@ async def create_source(
     data: SourceRequest,
 ) -> Source:
     source_id = str(uuid4())
-    search_text, system_name = await _build_source_search_text(db, source_id, data)
+    search_text, system_name = await _build_source_search_text(
+        db, source_id, data
+    )
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -196,20 +198,18 @@ async def get_source_by_id(
 
 async def get_source_count(db: AsyncConnection, search: str) -> int:
     search_text = normalize_text([search])
-    where_clause = (
-        "WHERE (sources.search_text LIKE :search_query OR systems.name_sort LIKE :search_query)"
-        if search_text
-        else ""
-    )
+    if not search_text:
+        result = await db.execute(text("SELECT COUNT(*) FROM sources"))
+        return result.scalar_one()
 
     result = await db.execute(
         text(f"""
             SELECT COUNT(*)
             FROM sources
             LEFT JOIN systems ON sources.system_id = systems.id
-            {where_clause}
+            WHERE (sources.search_text LIKE :search OR systems.name_sort LIKE :search)
         """),
-        {"search_query": f"%{search_text}%"},
+        {"search": f"%{search_text}%"},
     )
 
     return result.scalar_one()
@@ -220,8 +220,14 @@ async def update_source(
     source_id: UUID,
     data: SourceRequest,
 ) -> Source | None:
+    existing = await get_source_by_id(db, source_id)
+    if existing is None:
+        return None
+
     source_id_str = str(source_id)
-    search_text, system_name = await _build_source_search_text(db, source_id_str, data)
+    search_text, system_name = await _build_source_search_text(
+        db, source_id_str, data
+    )
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(

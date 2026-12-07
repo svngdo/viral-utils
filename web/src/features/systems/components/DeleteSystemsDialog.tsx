@@ -50,7 +50,8 @@ export function DeleteSystemsDialog({
               {idsToDelete.length === 1 ? "system" : "systems"}?
             </p>
             <p className="text-sm text-red-600">
-              This will also permanently delete all sources and videos in these systems.
+              Warning: this will also permanently delete all sources and videos assigned
+              to {idsToDelete.length === 1 ? "this system" : "these systems"}.
             </p>
             {isPending && <Spinner label="Deleting systems..." />}
             {error && <ErrorText message={error.message} />}

@@ -173,15 +173,17 @@ async def get_system_by_id(
 
 async def get_system_count(db: AsyncConnection, search: str) -> int:
     search_text = normalize_text([search])
-    where_clause = "WHERE search_text LIKE :search_query" if search_text else ""
+    if not search_text:
+        result = await db.execute(text("SELECT COUNT(*) FROM systems"))
+        return result.scalar_one()
 
     result = await db.execute(
-        text(f"""
+        text("""
             SELECT COUNT(*)
             FROM systems
-            {where_clause}
+            WHERE search_text LIKE :search
         """),
-        {"search_query": f"%{search_text}%"},
+        {"search": f"%{search_text}%"},
     )
 
     return result.scalar_one()

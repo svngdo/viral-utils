@@ -48,9 +48,9 @@ async def create_source(
 ) -> Source:
     try:
         return await sources_repo.create_source(db, request)
-    except IntegrityError:
-        raise SourceExternalIdExistsError() from None
-    except Exception:
+    except IntegrityError as exc:
+        if "UNIQUE constraint failed" in str(exc.orig):
+            raise SourceExternalIdExistsError() from None
         raise
 
 
@@ -75,8 +75,10 @@ async def update_source(
 ) -> Source:
     try:
         updated = await sources_repo.update_source(db, source_id, request)
-    except IntegrityError:
-        raise SourceExternalIdExistsError() from None
+    except IntegrityError as exc:
+        if "UNIQUE constraint failed" in str(exc.orig):
+            raise SourceExternalIdExistsError() from None
+        raise
 
     if updated is None:
         raise SourceNotFoundError()

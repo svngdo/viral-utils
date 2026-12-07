@@ -1,9 +1,11 @@
+import asyncio
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
 import pytest
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from alembic import command
@@ -42,6 +44,12 @@ def client(db_path: Path):
 
     test_engine = create_async_engine(f"sqlite+aiosqlite:///{db_path}")
 
+    @event.listens_for(test_engine.sync_engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     async def override_get_db() -> AsyncGenerator[AsyncConnection]:
         async with test_engine.begin() as conn:
             yield conn
@@ -52,3 +60,4 @@ def client(db_path: Path):
             yield test_client
     finally:
         app.dependency_overrides.clear()
+        asyncio.run(test_engine.dispose())

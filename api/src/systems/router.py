@@ -56,9 +56,9 @@ async def create_system(
 ) -> System:
     try:
         return await systems_repo.create_system(db, request)
-    except IntegrityError:
-        raise SystemNameExistsError() from None
-    except Exception:
+    except IntegrityError as exc:
+        if "UNIQUE constraint failed" in str(exc.orig):
+            raise SystemNameExistsError() from None
         raise
 
 
@@ -83,8 +83,10 @@ async def update_system(
 ) -> System:
     try:
         updated = await systems_repo.update_system(db, system_id, request)
-    except IntegrityError:
-        raise SystemNameExistsError() from None
+    except IntegrityError as exc:
+        if "UNIQUE constraint failed" in str(exc.orig):
+            raise SystemNameExistsError() from None
+        raise
 
     if updated is None:
         raise SystemNotFoundError()

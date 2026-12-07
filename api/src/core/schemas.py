@@ -34,3 +34,13 @@ class BulkDeleteRequest(BaseSchema):
 class SelectOption(BaseSchema):
     id: str
     name: str
+
+
+class ErrorDetail(BaseSchema):
+    code: str
+    message: str
+    fields: dict[str, str] | None = None
+
+
+class ErrorResponse(BaseSchema):
+    error: ErrorDetail

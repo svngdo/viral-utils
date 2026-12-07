@@ -1,9 +1,15 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import UUID4, computed_field
+from pydantic import UUID4, StringConstraints, computed_field
 
 from src.core.schemas import BaseSchema
+
+ExternalId = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=255),
+]
 
 
 class Platform(StrEnum):
@@ -46,7 +52,7 @@ class Source(BaseSchema):
 class SourceRequest(BaseSchema):
     system_id: UUID4 | None = None
     platform: Platform
-    external_id: str
+    external_id: ExternalId
     name_original: str | None = None
     name_translated: str | None = None
     topic: str | None = None
