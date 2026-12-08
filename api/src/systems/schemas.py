@@ -17,4 +17,4 @@ class System(BaseSchema):
 
 class SystemRequest(BaseSchema):
     name: SystemName
-    description: str | None
+    description: str | None = None

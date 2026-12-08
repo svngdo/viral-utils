@@ -35,7 +35,8 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
     id: "systemName",
     header: "System Name",
     headerClassName: "w-50",
-    cell: ({ table, row }) => table.meta.getSystemName(row.systemId) ?? row.systemId,
+    cell: ({ table, row }) =>
+      row.systemId ? (table.meta.getSystemName(row.systemId) ?? row.systemId) : "-",
   },
   {
     id: "platform",
@@ -47,18 +48,21 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
     id: "nameTranslated",
     header: "Translated Name",
     headerClassName: "w-50",
-    cell: ({ row }) => row.nameTranslated,
+    cell: ({ row }) => row.nameTranslated ?? "-",
     sortable: true,
   },
   {
     id: "url",
     header: "Url",
     headerClassName: "w-40",
-    cell: ({ row }) => (
-      <span className="block max-w-20 truncate" title={row.url}>
-        {row.url}
-      </span>
-    ),
+    cell: ({ row }) =>
+      row.url ? (
+        <span className="block max-w-20 truncate" title={row.url}>
+          {row.url}
+        </span>
+      ) : (
+        "-"
+      ),
   },
   {
     id: "topic",

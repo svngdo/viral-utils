@@ -160,7 +160,7 @@ async def update_system(
     system_id: UUID,
     data: SystemRequest,
 ) -> System | None:
-    search_text = build_search_text([data.name, data.description])
+    search_text = build_search_text([str(system_id), data.name, data.description])
 
     result = await db.execute(
         text("""

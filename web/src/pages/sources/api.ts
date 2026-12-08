@@ -50,6 +50,6 @@ export async function updateSource({
 export async function deleteSources({ ids }: { ids: string[] }): Promise<void> {
   return await api<void>(`/sources`, {
     method: "DELETE",
-    body: JSON.stringify(ids),
+    body: JSON.stringify({ ids }),
   });
 }
