@@ -9,21 +9,21 @@ import {
 } from "@/components/Dialog";
 import { ErrorText } from "@/components/ErrorText";
 import { Input } from "@/components/Input";
-import { LoadingText } from "@/components/LoadingText";
+import { Spinner } from "@/components/Spinner";
 import { Textarea } from "@/components/Textarea";
 import {
   DEFAULT_SYSTEM_FORM_DATA,
   DEFAULT_SYSTEM_FORM_ERRORS,
 } from "@/pages/systems/constants";
-import { useCreateSystem } from "@/pages/systems/hooks/useCreateSystem";
-import type { CreateSystemInput, SystemFormError } from "@/pages/systems/types";
+import { useCreateSystem } from "@/pages/systems/hooks";
+import type { SystemFormData, SystemFormError } from "@/pages/systems/types";
 
 type CreateDialogProps = {
   onClose: () => void;
 };
 
 export function CreateDialog({ onClose }: CreateDialogProps) {
-  const [formData, setFormData] = useState<CreateSystemInput>({
+  const [formData, setFormData] = useState<SystemFormData>({
     ...DEFAULT_SYSTEM_FORM_DATA,
   });
   const [formErrors, setFormErrors] = useState<SystemFormError>({
@@ -42,7 +42,7 @@ export function CreateDialog({ onClose }: CreateDialogProps) {
     setFormErrors((prev) => ({ ...prev, [name]: "" }));
   }
 
-  function validateFormData(data: CreateSystemInput): SystemFormError {
+  function validateFormData(data: SystemFormData): SystemFormError {
     return {
       name: data.name.trim().length < 2 ? "Name must be at least 2 characters" : "",
       description: "",
@@ -62,8 +62,10 @@ export function CreateDialog({ onClose }: CreateDialogProps) {
 
     try {
       await mutateAsync({
-        name: formData.name.trim(),
-        description: formData.description.trim(),
+        data: {
+          name: formData.name.trim(),
+          description: formData.description?.trim() || null,
+        },
       });
       onClose();
     } catch {
@@ -96,11 +98,11 @@ export function CreateDialog({ onClose }: CreateDialogProps) {
               name="description"
               placeholder="Enter system description"
               rows={3}
-              value={formData.description}
+              value={formData.description ?? ""}
               onChange={handleChange}
             />
 
-            {isPending && <LoadingText text="Saving system..." />}
+            {isPending && <Spinner label="Saving system..." />}
             {error && <ErrorText message={error.message} />}
           </fieldset>
         </DialogContent>
@@ -111,7 +113,7 @@ export function CreateDialog({ onClose }: CreateDialogProps) {
             Cancel
           </Button>
           <Button type="submit" disabled={isPending}>
-            Ok
+            OK
           </Button>
         </DialogFooter>
       </form>
