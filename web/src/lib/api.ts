@@ -5,17 +5,19 @@ interface ApiOptions extends RequestInit {
 }
 
 type ErrorBody = {
-  detail?: string | { message?: string } | { msg?: string }[];
+  error?: {
+    code?: string;
+    message?: string;
+    fields?: Record<string, string>;
+  };
 };
 
 const baseUrl = import.meta.env.VITE_API_URL;
 
 function getErrorMessage(result: ErrorBody | null, status: number): string {
-  const detail = result?.detail;
-  if (typeof detail === "string") return detail;
-  if (!Array.isArray(detail) && typeof detail?.message === "string")
-    return detail.message;
-  if (Array.isArray(detail) && typeof detail[0]?.msg === "string") return detail[0].msg;
+  if (typeof result?.error?.message === "string") {
+    return result.error.message;
+  }
   return `Request failed (${status})`;
 }
 
