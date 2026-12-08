@@ -8,8 +8,6 @@ Create Date: 2026-10-07 14:34:17.657536
 
 from collections.abc import Sequence
 
-import sqlalchemy as sa
-
 from alembic import op
 
 # revision identifiers, used by Alembic.
@@ -21,27 +19,21 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    op.create_table(
-        "systems",
-        sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column("name", sa.String(255), nullable=False, unique=True),
-        sa.Column("description", sa.Text()),
-        sa.Column("search_text", sa.Text()),
-        sa.Column(
-            "created_at",
-            sa.DateTime(timezone=True),
-            nullable=False,
-            server_default=sa.func.now(),
-        ),
-        sa.Column(
-            "updated_at",
-            sa.DateTime(timezone=True),
-            nullable=False,
-            server_default=sa.func.now(),
-        ),
-    )
+    op.execute("""
+        CREATE TABLE IF NOT EXISTS systems (
+            id          TEXT,
+            name        TEXT NOT NULL,
+            description TEXT,
+            search_text TEXT,
+            created_at  TEXT NOT NULL,
+            updated_at  TEXT NOT NULL,
+
+            PRIMARY KEY (id),
+            UNIQUE (name COLLATE NOCASE)
+        )
+    """)
 
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.drop_table("systems")
+    op.execute("DROP TABLE systems")
