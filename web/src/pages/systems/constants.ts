@@ -11,6 +11,5 @@ export const DEFAULT_SYSTEM_FORM_DATA = {
 };
 
 export const DEFAULT_SYSTEM_FORM_ERRORS = {
-  name: "",
-  description: "",
+  ...DEFAULT_SYSTEM_FORM_DATA,
 };

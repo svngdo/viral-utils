@@ -11,7 +11,7 @@ import { ErrorText } from "@/components/ErrorText";
 import { Input } from "@/components/Input";
 import { Textarea } from "@/components/Textarea";
 import { DEFAULT_SYSTEM_FORM_ERRORS } from "@/pages/systems/constants";
-import { useEditSystem } from "@/pages/systems/hooks/useEditSystem";
+import { useUpdateSystem } from "@/pages/systems/hooks";
 import type { System, SystemFormData, SystemFormError } from "@/pages/systems/types";
 
 type EditDialogProps = {
@@ -27,7 +27,7 @@ export function EditDialog({ onClose, systemToEdit }: EditDialogProps) {
     ...DEFAULT_SYSTEM_FORM_ERRORS,
   });
 
-  const { mutateAsync, isPending, error, reset } = useEditSystem();
+  const { mutateAsync, isPending, error, reset } = useUpdateSystem();
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = e.target;
@@ -40,8 +40,10 @@ export function EditDialog({ onClose, systemToEdit }: EditDialogProps) {
     try {
       await mutateAsync({
         id: systemToEdit.id,
-        name: formData.name.trim(),
-        description: formData.description.trim(),
+        data: {
+          name: formData.name.trim(),
+          description: formData.description?.trim() ?? null,
+        },
       });
       onClose();
     } catch {
@@ -74,7 +76,7 @@ export function EditDialog({ onClose, systemToEdit }: EditDialogProps) {
             <Textarea
               label="Description"
               name="description"
-              value={formData.description}
+              value={formData.description ?? ""}
               onChange={handleChange}
               error={formErrors.description}
             />
@@ -88,7 +90,7 @@ export function EditDialog({ onClose, systemToEdit }: EditDialogProps) {
             Cancel
           </Button>
           <Button type="submit" disabled={isPending}>
-            Ok
+            OK
           </Button>
         </DialogFooter>
       </form>
