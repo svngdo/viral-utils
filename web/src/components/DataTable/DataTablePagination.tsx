@@ -1,98 +1,35 @@
-import type { PageNumber, PaginationState } from "@/components/DataTable/types";
+import { Button } from "@/components/Button";
+import type { Table } from "@/components/DataTable/types";
 
-interface DataTablePaginationProps {
-  total: number;
-  pagination: PaginationState;
-  onChange: (next: PaginationState) => void;
-  pageSizeOptions?: number[];
-  disabled?: boolean;
-}
+const PAGE_SIZES = [5, 10, 20, 30, 50];
 
-export function generatePageNumbers(
-  currentPage: number,
-  totalPages: number,
-): PageNumber[] {
-  if (totalPages <= 0) return [];
-
-  const startIndex = currentPage <= 4 ? 0 : currentPage - 2;
-  const endIndex = currentPage >= totalPages - 5 ? totalPages - 1 : currentPage + 2;
-
-  const candidates = [
-    0,
-    ...Array.from(
-      {
-        length: endIndex - startIndex + 1,
-      },
-      (_, i) => startIndex + i,
-    ),
-    totalPages - 1,
-  ];
-
-  const validIndexes = candidates.filter((index) => index >= 0 && index < totalPages);
-  const indexes = [...new Set(validIndexes)].sort((a, b) => a - b);
-  const result: PageNumber[] = [];
-
-  indexes.forEach((currIndex, i) => {
-    const prevIndex = indexes[i - 1];
-
-    if (prevIndex !== undefined && currIndex - prevIndex > 1) {
-      result.push("...");
-    }
-
-    result.push(currIndex);
-  });
-
-  return result;
-}
-
-export function DataTablePagination({
-  total,
-  pagination,
-  onChange,
-  pageSizeOptions = [10, 20, 30, 50],
+export function DataTablePagination<T, M>({
+  table,
+  pageSizes = PAGE_SIZES,
   disabled = false,
-}: DataTablePaginationProps) {
-  const { pageIndex, pageSize } = pagination;
-
-  const pageCount = Math.ceil(total / pageSize);
-
-  const pageNumbers = generatePageNumbers(pageIndex, pageCount);
-
-  const canPreviousPage = pageIndex > 0;
-  const canNextPage = pageIndex < pageCount - 1;
-
-  const firstRow = total > 0 ? pageIndex * pageSize + 1 : 0;
-  const lastRow = Math.min((pageIndex + 1) * pageSize, total);
-
-  function changePage(pageIndex: number) {
-    onChange({
-      ...pagination,
-      pageIndex,
-    });
-  }
-
-  function changePageSize(pageSize: number) {
-    onChange({
-      pageIndex: 0,
-      pageSize,
-    });
-  }
+}: {
+  table: Table<T, M>;
+  pageSizes?: number[];
+  disabled?: boolean;
+}) {
+  const start = table.totalItems === 0 ? 0 : table.pageIndex * table.pageSize + 1;
+  const end = Math.min((table.pageIndex + 1) * table.pageSize, table.totalItems);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-3">
       {/* Page size */}
-      <div className="flex items-center gap-3 text-sm">
-        <label htmlFor="page-size">Rows per page</label>
-
+      <div className="flex items-center gap-2 text-sm">
+        <span className="text-sm text-gray-400">Rows per page</span>
         <select
-          id="page-size"
-          value={pageSize}
+          className="rounded border border-gray-400 px-3 py-2 text-sm"
           disabled={disabled}
-          onChange={(e) => changePageSize(Number(e.target.value))}
-          className="rounded-md border bg-white px-2 py-1"
+          value={table.pageSize}
+          onChange={(e) => table.setPageSize(Number(e.target.value))}
         >
-          {pageSizeOptions.map((size) => (
-            <option key={size} value={size}></option>
+          {pageSizes.map((size) => (
+            <option key={size} value={size}>
+              {size}
+            </option>
           ))}
         </select>
       </div>
@@ -100,51 +37,39 @@ export function DataTablePagination({
       {/* Pagination controls */}
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <span>
-          {firstRow}-{lastRow} of {total}
+          {start}-{end} of {table.totalItems}
         </span>
 
         <nav className="flex items-center gap-1">
-          {canPreviousPage && (
-            <button
-              type="button"
-              disabled={disabled}
-              className="rounded px-3 py-1 hover:bg-gray-100 disabled:opacity-50"
-              onClick={() => changePage(pageIndex - 1)}
-            >
+          {table.canPreviousPage && (
+            <Button disabled={disabled} onClick={table.previousPage}>
               &lt; Prev
-            </button>
+            </Button>
           )}
 
-          {pageNumbers.map((page) =>
-            typeof page === "number" ? (
-              <button
-                key={page}
-                type="button"
-                className={[
-                  "size-8 rounded disabled:opacity-50",
-                  pageIndex === page
-                    ? "bg-gray-200 font-semibold"
-                    : "hover:bg-gray-100",
-                ].join(" ")}
+          {table.pageNumbers.map((pageIndex) =>
+            typeof pageIndex === "number" ? (
+              <Button
+                key={pageIndex}
+                variant={table.pageIndex === pageIndex ? "secondary" : "outline"}
+                onClick={() => table.setPageIndex(pageIndex)}
               >
-                {page + 1}
-              </button>
+                {pageIndex + 1}
+              </Button>
             ) : (
-              <span key={`${page}-${pageNumbers.indexOf(page)}`} className="px-1">
+              <span
+                key={`ellipsis-${pageIndex}`}
+                // key={`ellipsis-${pageIndex}-${table.pageNumbers.indexOf(pageIndex)}`}
+              >
                 ...
               </span>
             ),
           )}
 
-          {canNextPage && (
-            <button
-              type="button"
-              disabled={disabled}
-              className="rounded px-3 py-1 hover:bg-gray-100 disabled:opacity-50"
-              onClick={() => changePage(pageIndex + 1)}
-            >
+          {table.canNextPage && (
+            <Button disabled={disabled} onClick={table.nextPage}>
               Next &gt;
-            </button>
+            </Button>
           )}
         </nav>
       </div>
