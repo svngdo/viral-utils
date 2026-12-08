@@ -4,9 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
-from src.database import DB
-from src.dependencies import parse_sorting
-from src.schemas import BulkDeleteRequest, Page, SelectOption
+from src.core.database import DB
+from src.core.schemas import BulkDeleteRequest, Page, SelectOption
+from src.core.sorting import parse_sorting
 from src.systems import repository as systems_repo
 from src.systems.exceptions import (
     NoSystemsFoundError,
@@ -40,7 +40,7 @@ async def list_systems(
     )
     system_count = await systems_repo.get_system_count(db, search=search)
 
-    return Page(items=systems, total=system_count)
+    return Page(page_items=systems, total_items=system_count)
 
 
 @router.get("/options")
