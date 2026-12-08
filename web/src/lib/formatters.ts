@@ -3,7 +3,11 @@ type TimeUnit = {
   seconds: number;
 };
 
-export function timeAgo(value: Date | string): string {
+export function timeAgo(value: Date | string | null | undefined): string {
+  if (!value) {
+    return "-";
+  }
+
   const date = value instanceof Date ? value : new Date(value);
 
   if (Number.isNaN(date.getTime())) {

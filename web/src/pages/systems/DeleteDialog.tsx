@@ -7,8 +7,8 @@ import {
   DialogTitle,
 } from "@/components/Dialog";
 import { ErrorText } from "@/components/ErrorText";
-import { LoadingText } from "@/components/LoadingText";
-import { useDeleteSystems } from "@/pages/systems/hooks/useDeleteSystem";
+import { Spinner } from "@/components/Spinner";
+import { useDeleteSystems } from "@/pages/systems/hooks";
 
 type DeleteDialogProps = {
   idsToDelete: Array<string>;
@@ -41,7 +41,7 @@ export function DeleteDialog({ idsToDelete, onClose }: DeleteDialogProps) {
           <div className="space-y-4">
             <p>Do you want to delete</p>
             <p>{idsToDelete.join("\n")}</p>
-            {isPending && <LoadingText text="Deleting systems..." />}
+            {isPending && <Spinner label="Deleting systems..." />}
             {error && <ErrorText message={error.message} />}
           </div>
         </DialogContent>
@@ -52,7 +52,7 @@ export function DeleteDialog({ idsToDelete, onClose }: DeleteDialogProps) {
             Cancel
           </Button>
           <Button type="submit" disabled={isPending}>
-            Ok
+            OK
           </Button>
         </DialogFooter>
       </form>

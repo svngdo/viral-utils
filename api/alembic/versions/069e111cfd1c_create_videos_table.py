@@ -22,7 +22,7 @@ def upgrade() -> None:
     op.execute("""
         CREATE TABLE IF NOT EXISTS videos (
             id                  TEXT,
-            source_id           INTEGER NOT NULL,
+            source_id           TEXT NOT NULL,
             external_id         TEXT NOT NULL,
             title_original      TEXT,
             title_translated    TEXT,
@@ -37,7 +37,7 @@ def upgrade() -> None:
 
             PRIMARY KEY (id),
             FOREIGN KEY (source_id)
-                REFERENCES video_sources(id)
+                REFERENCES sources(id)
                 ON UPDATE CASCADE
                 ON DELETE CASCADE,
             CHECK (status IN ('pending', 'downloaded', 'failed')),

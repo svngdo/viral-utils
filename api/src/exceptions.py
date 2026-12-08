@@ -38,7 +38,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(InvalidSortingExpression)
-    async def invalid_sorting_column_handler(
+    async def invalid_sorting_expression_handler(
         request: Request, exc: InvalidSortingExpression
     ):
         return JSONResponse(
@@ -59,5 +59,5 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def exception_handler(request: Request, exc: Exception):
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"detail": "INTERAL SERVER ERROR"},
+            content={"detail": "INTERNAL SERVER ERROR"},
         )
