@@ -18,12 +18,15 @@ import {
   useSystemDialogs,
 } from "@/features/systems/components/SystemDialogs";
 import { SystemsToolbar } from "@/features/systems/components/SystemsToolbar";
-import { useSystemsQuery } from "@/features/systems/hooks";
+import { useInvalidateSystems, useSystemsQuery } from "@/features/systems/hooks";
 import type { System } from "@/features/systems/schemas";
 
+const DEFAULT_SORTING = [{ id: "updatedAt", desc: true }];
+
 export function SystemsPage() {
-  const tableState = useTableState();
-  const { data, isPending, error } = useSystemsQuery(tableState);
+  const tableState = useTableState({ defaultSorting: DEFAULT_SORTING });
+  const { data, isPending, isFetching, error } = useSystemsQuery(tableState);
+  const invalidateSystems = useInvalidateSystems();
   const dialogs = useSystemDialogs();
 
   const table = useTable<System, SystemsMeta>({
@@ -36,6 +39,11 @@ export function SystemsPage() {
     },
     ...tableState,
   });
+
+  function handleReload() {
+    table.reset();
+    invalidateSystems();
+  }
 
   function handleDeleted(deletedCount: number) {
     table.clearRowSelection();
@@ -67,6 +75,8 @@ export function SystemsPage() {
               onSearchChange={table.setSearch}
               selectedCount={table.selectedIds.length}
               onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
+              onReload={handleReload}
+              isReloading={isFetching}
             />
 
             <DataTable

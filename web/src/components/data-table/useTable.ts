@@ -27,6 +27,8 @@ export function useTable<T, M>({
   // Row Selection
   rowSelection,
   setRowSelection,
+
+  reset,
 }: {
   data: T[];
   totalItems: number;
@@ -224,6 +226,8 @@ export function useTable<T, M>({
     isSomePageRowsSelected,
     togglePageRowSelected,
     toggleAllPageRowsSelected,
+
+    reset,
 
     meta: meta as M,
   };

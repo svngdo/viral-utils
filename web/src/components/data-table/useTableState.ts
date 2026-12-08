@@ -29,6 +29,13 @@ export function useTableState({
   // Row Selection
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
+  function reset() {
+    setPagination(defaultPagination);
+    setSorting(defaultSorting);
+    setSearch("");
+    setRowSelection({});
+  }
+
   return {
     // Pagination
     pagination,
@@ -46,5 +53,7 @@ export function useTableState({
     // Row Selection
     rowSelection,
     setRowSelection,
+
+    reset,
   };
 }

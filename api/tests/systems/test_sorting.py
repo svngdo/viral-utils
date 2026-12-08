@@ -81,3 +81,37 @@ def test_systems_description_sorting_and_update_refreshes_sort_keys(client: Test
         "Three",
         "Đỉnh",
     ]
+
+
+def test_systems_default_sorting_is_updated_at_desc(client: TestClient):
+    first = client.post("/systems", json={"name": "First", "description": None}).json()
+    client.post("/systems", json={"name": "Second", "description": None})
+    client.post("/systems", json={"name": "Third", "description": None})
+
+    res = client.get(
+        "/systems",
+        params={"search": "", "sorting": "", "limit": 10, "offset": 0},
+    )
+    assert res.status_code == 200
+    assert [row["name"] for row in res.json()["pageItems"]] == [
+        "Third",
+        "Second",
+        "First",
+    ]
+
+    patch_res = client.patch(
+        f"/systems/{first['id']}",
+        json={"name": "First", "description": "Updated"},
+    )
+    assert patch_res.status_code == 200
+
+    res_after_update = client.get(
+        "/systems",
+        params={"search": "", "sorting": "", "limit": 10, "offset": 0},
+    )
+    assert res_after_update.status_code == 200
+    assert [row["name"] for row in res_after_update.json()["pageItems"]] == [
+        "First",
+        "Third",
+        "Second",
+    ]

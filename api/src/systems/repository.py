@@ -37,10 +37,13 @@ async def list_systems(
     limit: int,
     offset: int,
 ) -> list[System]:
-    order_clauses = [
-        f"{_SORT_COLUMN_MAP.get(order.id, order.id)} {'DESC' if order.desc else 'ASC'} NULLS LAST"
-        for order in sorting
-    ]
+    if sorting:
+        order_clauses = [
+            f"{_SORT_COLUMN_MAP.get(order.id, order.id)} {'DESC' if order.desc else 'ASC'} NULLS LAST"
+            for order in sorting
+        ]
+    else:
+        order_clauses = ["updated_at DESC"]
     order_clauses.append("id ASC")
     order_by = ", ".join(order_clauses)
 

@@ -12,19 +12,18 @@ import {
   getSystems,
   updateSystem,
 } from "@/features/systems/api";
+import { queryKeys } from "@/lib/queryKeys";
 
-const QUERY_KEYS = ["systems"];
-
-function useInvalidateSystems() {
+export function useInvalidateSystems() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.systems });
 }
 
 function useInvalidateSystemsAndSources() {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
-    queryClient.invalidateQueries({ queryKey: ["sources"] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.systems });
+    queryClient.invalidateQueries({ queryKey: queryKeys.sources });
   };
 }
 
@@ -32,7 +31,7 @@ export function useSystemsQuery(tableState: TableState) {
   const { pagination, sorting, debouncedSearch } = tableState;
 
   return useQuery({
-    queryKey: [...QUERY_KEYS, pagination, sorting, debouncedSearch],
+    queryKey: [...queryKeys.systems, pagination, sorting, debouncedSearch],
     queryFn: () => getSystems({ pagination, sorting, search: debouncedSearch }),
     placeholderData: keepPreviousData,
   });
@@ -40,7 +39,7 @@ export function useSystemsQuery(tableState: TableState) {
 
 export function useSystemOptions() {
   return useQuery({
-    queryKey: ["systems", "options"],
+    queryKey: queryKeys.systemOptions,
     queryFn: getSystemOptions,
   });
 }

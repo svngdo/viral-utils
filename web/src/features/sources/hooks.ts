@@ -11,19 +11,18 @@ import {
   fetchSources,
   updateSource,
 } from "@/features/sources/api";
-
-const QUERY_KEYS = ["sources"];
+import { queryKeys } from "@/lib/queryKeys";
 
 function useInvalidateSources() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS });
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.sources });
 }
 
 export function useSourcesQuery(tableState: TableState) {
   const { pagination, sorting, debouncedSearch } = tableState;
 
   return useQuery({
-    queryKey: [...QUERY_KEYS, pagination, sorting, debouncedSearch],
+    queryKey: [...queryKeys.sources, pagination, sorting, debouncedSearch],
     queryFn: () => fetchSources({ pagination, sorting, search: debouncedSearch }),
     placeholderData: keepPreviousData,
   });
