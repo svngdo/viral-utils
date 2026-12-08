@@ -1,0 +1,67 @@
+import { Button } from "@/components/ui/Button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/Dialog";
+import { ErrorText } from "@/components/ui/ErrorText";
+import { Spinner } from "@/components/ui/Spinner";
+import { useDeleteSources } from "@/features/sources/hooks";
+
+type DeleteDialogProps = {
+  idsToDelete: Array<string>;
+  onClose: () => void;
+  onDeleted?: (deletedCount: number) => void;
+};
+
+export function DeleteSourcesDialog({
+  idsToDelete,
+  onClose,
+  onDeleted,
+}: DeleteDialogProps) {
+  const { mutateAsync, isPending, error } = useDeleteSources();
+
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    try {
+      await mutateAsync({ ids: idsToDelete });
+      onDeleted?.(idsToDelete.length);
+      onClose();
+    } catch {
+      // Keep the dialog open on error
+    }
+  }
+
+  return (
+    <Dialog onClose={onClose} isBusy={isPending}>
+      <form noValidate onSubmit={handleSubmit}>
+        {/* Header */}
+        <DialogHeader>
+          <DialogTitle>Delete Confirmation</DialogTitle>
+        </DialogHeader>
+
+        {/* Content */}
+        <DialogContent>
+          <div className="space-y-4">
+            <p>Do you want to delete</p>
+            <p>{idsToDelete.join("\n")}</p>
+            {isPending && <Spinner label="Deleting sources..." />}
+            {error && <ErrorText message={error.message} />}
+          </div>
+        </DialogContent>
+
+        {/* Footer */}
+        <DialogFooter>
+          <Button type="button" onClick={onClose} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            OK
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  );
+}

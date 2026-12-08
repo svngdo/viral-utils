@@ -1,7 +1,7 @@
 import { createBrowserRouter, redirect } from "react-router";
-import { AppLayout } from "@/components/AppLayout";
-import { SourcesPage } from "@/pages/sources/SourcesPage";
-import { SystemsPage } from "@/pages/systems/SystemsPage";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { SourcesPage } from "@/features/sources";
+import { SystemsPage } from "@/features/systems";
 
 export const router = createBrowserRouter([
   {

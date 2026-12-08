@@ -1,9 +1,14 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import UUID4
+from pydantic import UUID4, StringConstraints
 
-from src.schemas import BaseSchema
-from src.types import SystemName
+from src.core.schemas import BaseSchema
+
+SystemName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=2, max_length=255),
+]
 
 
 class System(BaseSchema):

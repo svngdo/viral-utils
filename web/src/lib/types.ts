@@ -1,8 +1,8 @@
 export type Page<T> = {
   // Items on the current page
-  items: T[];
+  pageItems: T[];
   // Total number of items across all pages
-  total: number;
+  totalItems: number;
 };
 
 export type SelectOption = {

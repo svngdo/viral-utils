@@ -1,18 +1,40 @@
 from datetime import datetime
+from enum import StrEnum
+from typing import Annotated
 
-from pydantic import UUID4
+from pydantic import UUID4, StringConstraints, computed_field
 
-from src.schemas import BaseSchema
+from src.core.schemas import BaseSchema
+
+ExternalId = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=255),
+]
+
+
+class Platform(StrEnum):
+    DOUYIN = "douyin"
+    FACEBOOK = "facebook"
+    YOUTUBE = "youtube"
+    TIKTOK = "tiktok"
+
+
+PLATFORM_URL_TEMPLATES = {
+    Platform.DOUYIN: "https://douyin.com/user/{}",
+    Platform.FACEBOOK: "https://facebook.com/{}",
+    Platform.YOUTUBE: "https://youtube.com/channel/{}",
+    Platform.TIKTOK: "https://tiktok.com/@{}",
+}
 
 
 class Source(BaseSchema):
     id: UUID4
     system_id: UUID4 | None
-    platform: str
+    system_name: str | None = None
+    platform: Platform
     external_id: str
     name_original: str | None
     name_translated: str | None
-    url: str | None
     topic: str | None
     niche: str | None
     note: str | None
@@ -21,14 +43,18 @@ class Source(BaseSchema):
     created_at: datetime
     updated_at: datetime
 
+    @computed_field
+    @property
+    def url(self) -> str:
+        return PLATFORM_URL_TEMPLATES[self.platform].format(self.external_id)
+
 
 class SourceRequest(BaseSchema):
     system_id: UUID4 | None = None
-    platform: str
-    external_id: str
+    platform: Platform
+    external_id: ExternalId
     name_original: str | None = None
     name_translated: str | None = None
-    url: str | None = None
     topic: str | None = None
     niche: str | None = None
     note: str | None = None

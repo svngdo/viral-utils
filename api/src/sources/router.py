@@ -4,9 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
-from src.database import DB
-from src.dependencies import parse_sorting
-from src.schemas import BulkDeleteRequest, Page
+from src.core.database import DB
+from src.core.schemas import BulkDeleteRequest, Page
+from src.core.sorting import parse_sorting
 from src.sources import repository as sources_repo
 from src.sources.exceptions import (
     NoSourcesFoundError,
@@ -37,7 +37,7 @@ async def list_sources(
     )
     source_count = await sources_repo.get_source_count(db, search=search)
 
-    return Page(items=sources, total=source_count)
+    return Page(page_items=sources, total_items=source_count)
 
 
 @router.post("")
@@ -48,9 +48,9 @@ async def create_source(
 ) -> Source:
     try:
         return await sources_repo.create_source(db, request)
-    except IntegrityError:
-        raise SourceExternalIdExistsError() from None
-    except Exception:
+    except IntegrityError as exc:
+        if "UNIQUE constraint failed" in str(exc.orig):
+            raise SourceExternalIdExistsError() from None
         raise
 
 
@@ -75,8 +75,10 @@ async def update_source(
 ) -> Source:
     try:
         updated = await sources_repo.update_source(db, source_id, request)
-    except IntegrityError:
-        raise SourceExternalIdExistsError() from None
+    except IntegrityError as exc:
+        if "UNIQUE constraint failed" in str(exc.orig):
+            raise SourceExternalIdExistsError() from None
+        raise
 
     if updated is None:
         raise SourceNotFoundError()
