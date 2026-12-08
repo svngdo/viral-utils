@@ -1,4 +1,4 @@
-from src.exceptions import ConflictError
+from src.exceptions import ConflictError, NotFoundError
 
 
 class SourceExternalIdExistsError(ConflictError):
@@ -6,11 +6,11 @@ class SourceExternalIdExistsError(ConflictError):
         self.message = "A source with this external id already exists"
 
 
-class SourceNotFoundError(ConflictError):
+class SourceNotFoundError(NotFoundError):
     def __init__(self):
         self.message = "Source not found"
 
 
-class NoSourcesFoundError(ConflictError):
+class NoSourcesFoundError(NotFoundError):
     def __init__(self):
-        self.message = "No source found"
+        self.message = "No sources found"
