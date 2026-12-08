@@ -1,15 +1,17 @@
 import unicodedata
 
 
-def build_search_text(value: str | None) -> str:
+def build_search_text(values: list[str | None]) -> str:
+    raw_text = " ".join(filter(None, [value for value in values]))
+
     # Return an empty searchable value for None or empty input.
-    if not value:
+    if not raw_text:
         return ""
 
     # Convert the text to a Unicode-aware lowercase form, then decompose
     # accented characters into a base character and combining accent marks.
     # Example: "Ệ" -> "ệ" -> "e" + combining marks.
-    normalized = unicodedata.normalize("NFD", value.casefold())
+    normalized = unicodedata.normalize("NFD", raw_text.casefold())
 
     # Remove combining accent marks (Unicode category "Mn").
     # Replace Vietnamese "đ" separately because NFD does not decompose it.

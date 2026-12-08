@@ -1,9 +1,9 @@
 from src.exceptions import ConflictError
 
 
-class SystemNameConflictError(ConflictError):
+class SystemNameExistsError(ConflictError):
     def __init__(self):
-        self.message = "A system with this name name already exists"
+        self.message = "A system with this name already exists"
 
 
 class SystemNotFoundError(ConflictError):

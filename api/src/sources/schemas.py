@@ -1,0 +1,34 @@
+from datetime import datetime
+
+from pydantic import UUID4
+
+from src.schemas import BaseSchema
+
+
+class Source(BaseSchema):
+    id: UUID4
+    system_id: UUID4 | None
+    platform: str
+    external_id: str
+    name_original: str | None
+    name_translated: str | None
+    url: str | None
+    topic: str | None
+    niche: str | None
+    note: str | None
+    search_text: str | None
+    last_fetched: datetime
+    created_at: datetime
+    updated_at: datetime
+
+
+class SourceRequest(BaseSchema):
+    system_id: UUID4 | None
+    platform: str
+    external_id: str
+    name_original: str | None
+    name_translated: str | None
+    url: str | None
+    topic: str | None
+    niche: str | None
+    note: str | None

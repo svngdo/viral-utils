@@ -5,7 +5,7 @@ from sqlalchemy import text
 from src.database import engine
 from src.systems.constants import SYSTEMS
 from src.systems.repository import create_system
-from src.systems.schemas import SystemCreate
+from src.systems.schemas import SystemRequest
 
 
 async def seed_db():
@@ -17,7 +17,7 @@ async def seed_db():
                     {"name": item["name"]},
                 )
                 if existing is None:
-                    await create_system(db, SystemCreate(**item))
+                    await create_system(db, SystemRequest(**item))
     finally:
         await engine.dispose()
 

@@ -1,24 +1,81 @@
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from src.schemas import ColumnSort, SelectOption
 from src.systems.schemas import (
     System,
-    SystemOrderBy,
     SystemRequest,
 )
 from src.utils.text import build_search_text
+
+
+async def list_systems(
+    db: AsyncConnection,
+    search: str,
+    sorting: list[ColumnSort],
+    limit: int,
+    offset: int,
+) -> list[System]:
+    order_by = (", ").join(
+        [f"{order.id} {'DESC' if order.desc else 'ASC'}" for order in sorting]
+    )
+
+    result = await db.execute(
+        text(f"""
+            SELECT
+                id,
+                name,
+                description,
+                search_text,
+                created_at,
+                updated_at
+            FROM systems
+            WHERE search_text LIKE :search
+            ORDER BY {order_by}, id ASC
+            LIMIT :limit
+            OFFSET :offset
+         """),
+        {
+            "search": f"%{build_search_text([search])}%",
+            "limit": limit,
+            "offset": offset,
+        },
+    )
+
+    rows = result.mappings().all()
+
+    return [System.model_validate(row) for row in rows]
+
+
+async def list_system_options(db: AsyncConnection) -> list[SelectOption]:
+    result = await db.execute(
+        text("""
+            SELECT id, name
+            FROM systems
+            ORDER BY name ASC
+        """)
+    )
+
+    rows = result.mappings().all()
+    return [SelectOption.model_validate(row) for row in rows]
 
 
 async def create_system(
     db: AsyncConnection,
     data: SystemRequest,
 ) -> System:
-    system_id = uuid4()
+    system_id = str(uuid4())
     search_text = build_search_text(
-        " ".join(filter(None, [data.name, data.description]))
+        [
+            system_id,
+            data.name,
+            data.description,
+        ]
     )
+    now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
         text("""
@@ -26,13 +83,17 @@ async def create_system(
                 id,
                 name,
                 description,
-                search_text
+                search_text,
+                created_at,
+                updated_at
             )
             VALUES (
                 :id,
                 :name,
                 :description,
-                :search_text
+                :search_text,
+                :created_at,
+                :updated_at
             )
             RETURNING
                 id,
@@ -43,10 +104,12 @@ async def create_system(
                 updated_at
          """),
         {
-            "id": str(system_id),
+            "id": system_id,
             "name": data.name,
             "description": data.description,
             "search_text": search_text,
+            "created_at": now,
+            "updated_at": now,
         },
     )
 
@@ -79,81 +142,17 @@ async def get_system_by_id(
     return System.model_validate(row) if row else None
 
 
-async def get_system_by_name(
-    db: AsyncConnection,
-    name: str,
-) -> System | None:
-    result = await db.execute(
-        text("""
-            SELECT
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
-            FROM systems
-            WHERE name = :name COLLATE NOCASE
-        """),
-        {
-            "name": str(name),
-        },
-    )
-
-    row = result.mappings().one_or_none()
-
-    return System.model_validate(row) if row else None
-
-
-async def count_systems(db: AsyncConnection, search_query: str) -> int:
+async def get_system_count(db: AsyncConnection, search: str) -> int:
     result = await db.execute(
         text("""
             SELECT COUNT(*)
             FROM systems
             WHERE search_text LIKE :search_query
         """),
-        {"search_query": f"%{build_search_text(search_query)}%"},
+        {"search_query": f"%{build_search_text([search])}%"},
     )
 
     return result.scalar_one()
-
-
-async def list_systems(
-    db: AsyncConnection,
-    search_query: str,
-    order_by: list[SystemOrderBy],
-    limit: int,
-    offset: int,
-) -> list[System]:
-    order_by_str = (", ").join(
-        [f"{order.id} {'DESC' if order.desc else 'ASC'}" for order in order_by]
-    )
-
-    result = await db.execute(
-        text(f"""
-            SELECT
-                id,
-                name,
-                description,
-                search_text,
-                created_at,
-                updated_at
-            FROM systems
-            WHERE search_text LIKE :search_query
-            ORDER BY {order_by_str}, id ASC
-            LIMIT :limit
-            OFFSET :offset
-         """),
-        {
-            "search_query": f"%{build_search_text(search_query)}%",
-            "limit": limit,
-            "offset": offset,
-        },
-    )
-
-    rows = result.mappings().all()
-
-    return [System.model_validate(row) for row in rows]
 
 
 async def update_system(
@@ -161,9 +160,7 @@ async def update_system(
     system_id: UUID,
     data: SystemRequest,
 ) -> System | None:
-    search_text = build_search_text(
-        " ".join(filter(None, [data.name, data.description]))
-    )
+    search_text = build_search_text([data.name, data.description])
 
     result = await db.execute(
         text("""
@@ -172,7 +169,7 @@ async def update_system(
                 name = :name,
                 description = :description,
                 search_text = :search_text,
-                updated_at = CURRENT_TIMESTAMP
+                updated_at = :updated_at
             WHERE
                 id = :id
             RETURNING
@@ -188,6 +185,7 @@ async def update_system(
             "name": data.name,
             "description": data.description,
             "search_text": search_text,
+            "updated_at": datetime.now(UTC).isoformat(),
         },
     )
 
