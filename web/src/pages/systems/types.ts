@@ -8,4 +8,9 @@ export type System = {
 
 export type SystemFormData = Pick<System, "name" | "description">;
 
-export type SystemFormError = SystemFormData;
+export type SystemFormValues = {
+  name: string;
+  description: string;
+};
+
+export type SystemFormError = SystemFormValues;

@@ -1,15 +1,15 @@
 export type Source = {
   id: string;
-  systemId: string;
+  systemId: string | null;
   platform: string;
   externalId: string;
-  nameOriginal: string;
-  nameTranslated: string;
-  url: string;
-  topic: string;
-  niche: string;
-  note: string;
-  lastFetched: string;
+  nameOriginal: string | null;
+  nameTranslated: string | null;
+  url: string | null;
+  topic: string | null;
+  niche: string | null;
+  note: string | null;
+  lastFetched: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -19,11 +19,22 @@ export type SourceFormData = Pick<
   | "systemId"
   | "platform"
   | "externalId"
+  | "nameOriginal"
   | "nameTranslated"
-  | "url"
   | "topic"
   | "niche"
   | "note"
 >;
 
-export type SourceFormError = SourceFormData;
+export type SourceFormValues = {
+  systemId: string;
+  platform: string;
+  externalId: string;
+  nameOriginal: string;
+  nameTranslated: string;
+  topic: string;
+  niche: string;
+  note: string;
+};
+
+export type SourceFormError = SourceFormValues;
