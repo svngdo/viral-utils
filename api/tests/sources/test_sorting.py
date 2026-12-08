@@ -43,3 +43,22 @@ def test_sources_sorting_by_system_name(client: TestClient):
         ("ext_a", "Alpha"),
         ("ext_none", None),
     ]
+
+
+def test_sources_default_sorting_is_updated_at_desc(client: TestClient):
+    for external_id in ["first", "second", "third"]:
+        res = client.post(
+            "/sources", json={"platform": "douyin", "externalId": external_id}
+        )
+        assert res.status_code == 200, res.text
+
+    res = client.get(
+        "/sources",
+        params={"search": "", "sorting": "", "limit": 10, "offset": 0},
+    )
+    assert res.status_code == 200, res.text
+    assert [row["externalId"] for row in res.json()["pageItems"]] == [
+        "third",
+        "second",
+        "first",
+    ]

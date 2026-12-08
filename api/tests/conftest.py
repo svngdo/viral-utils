@@ -8,8 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from alembic import command
 from src.core.config import get_settings
-from src.core.database import get_db
-from src.main import app
 
 
 def make_alembic_cfg() -> Config:
@@ -17,11 +15,6 @@ def make_alembic_cfg() -> Config:
     alembic_cfg = Config(str(api_dir / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_dir / "alembic"))
     return alembic_cfg
-
-
-@pytest.fixture(autouse=True)
-def test_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PORT", "8000")
 
 
 @pytest.fixture
@@ -39,6 +32,12 @@ def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def client(db_path: Path):
+    # Imported here, not at module level: src.main reads settings on import, and
+    # this must happen after db_path has set the DATABASE_* env vars. Otherwise
+    # the tests would depend on (and read) a developer's local .env.
+    from src.core.database import get_db
+    from src.main import app
+
     command.upgrade(make_alembic_cfg(), "head")
 
     test_engine = create_async_engine(f"sqlite+aiosqlite:///{db_path}")

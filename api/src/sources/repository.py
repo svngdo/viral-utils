@@ -84,10 +84,13 @@ async def list_sources(
     offset: int,
 ) -> list[Source]:
     search_text = normalize_text([search])
-    order_clauses = [
-        f"{_SORT_COLUMN_MAP.get(order.id, f'sources.{order.id}')} {'DESC' if order.desc else 'ASC'} NULLS LAST"
-        for order in sorting
-    ]
+    if sorting:
+        order_clauses = [
+            f"{_SORT_COLUMN_MAP.get(order.id, f'sources.{order.id}')} {'DESC' if order.desc else 'ASC'} NULLS LAST"
+            for order in sorting
+        ]
+    else:
+        order_clauses = ["sources.updated_at DESC"]
     order_clauses.append("sources.id ASC")
     order_by = ", ".join(order_clauses)
 
@@ -124,9 +127,7 @@ async def create_source(
     data: SourceRequest,
 ) -> Source:
     source_id = str(uuid4())
-    search_text, system_name = await _build_source_search_text(
-        db, source_id, data
-    )
+    search_text, system_name = await _build_source_search_text(db, source_id, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -220,9 +221,7 @@ async def update_source(
     data: SourceRequest,
 ) -> Source | None:
     source_id_str = str(source_id)
-    search_text, system_name = await _build_source_search_text(
-        db, source_id_str, data
-    )
+    search_text, system_name = await _build_source_search_text(db, source_id_str, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
