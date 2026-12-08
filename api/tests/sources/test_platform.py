@@ -27,6 +27,13 @@ def test_create_source_rejects_invalid_platform(
         json={"platform": invalid_platform, "externalId": "ext_invalid"},
     )
     assert res.status_code == 422
+    assert res.json() == {
+        "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Invalid request",
+            "fields": {"platform": "Invalid option selected"},
+        }
+    }
 
 
 def test_update_source_rejects_invalid_platform(client: TestClient):

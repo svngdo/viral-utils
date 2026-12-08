@@ -58,6 +58,24 @@ def _error_response(
     )
 
 
+_VALIDATION_MESSAGES: dict[str, str] = {
+    "missing": "This field is required",
+    "string_too_short": "This field is required",
+    "string_too_long": "Value is too long",
+    "enum": "Invalid option selected",
+    "uuid_parsing": "Invalid ID format",
+    "int_parsing": "Must be a valid number",
+    "greater_than_equal": "Value is too small",
+    "less_than_equal": "Value is too large",
+    "json_invalid": "Invalid request payload",
+}
+
+
+def _format_field_path(loc: tuple[str | int, ...]) -> str:
+    parts = loc[1:] if loc[:1] == ("body",) else loc
+    return ".".join(str(part) for part in parts)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError):
@@ -67,17 +85,18 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def validation_error_handler(
         request: Request, exc: RequestValidationError
     ):
-        errors = exc.errors()
-        fields = {
-            ".".join(str(loc) for loc in err["loc"] if loc != "body"): err["msg"]
-            for err in errors
-        }
-        first_message = errors[0]["msg"] if errors else "Validation error"
+        fields: dict[str, str] = {}
+        for err in exc.errors():
+            field = _format_field_path(err["loc"])
+            if field and field not in fields:
+                fields[field] = _VALIDATION_MESSAGES.get(
+                    err["type"], "Invalid value"
+                )
         return _error_response(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "VALIDATION_ERROR",
-            first_message,
-            fields=fields,
+            "Invalid request",
+            fields=fields or None,
         )
 
     @app.exception_handler(Exception)
