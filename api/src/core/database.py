@@ -8,9 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 from src.core.config import get_settings
 
 settings = get_settings()
-engine = create_async_engine(settings.async_database_url)
+engine = create_async_engine(settings.database_url)
 
-if settings.database_dialect == "sqlite":
+if engine.dialect.name == "sqlite":
 
     @event.listens_for(engine.sync_engine, "connect")
     def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):

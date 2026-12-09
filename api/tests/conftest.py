@@ -22,9 +22,7 @@ def make_alembic_cfg() -> Config:
 @pytest.fixture
 def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "test.db"
-    monkeypatch.setenv("DATABASE_DIALECT", "sqlite")
-    monkeypatch.setenv("DATABASE_DRIVER", "aiosqlite")
-    monkeypatch.setenv("DATABASE_PATH", str(path))
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{path}")
     get_settings.cache_clear()
     try:
         yield path
@@ -35,7 +33,7 @@ def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.fixture
 def client(db_path: Path):
     # Imported here, not at module level: src.main reads settings on import, and
-    # this must happen after db_path has set the DATABASE_* env vars. Otherwise
+    # this must happen after db_path has set the DATABASE_URL env var. Otherwise
     # the tests would depend on (and read) a developer's local .env.
     from src.core.database import get_db
     from src.main import app
