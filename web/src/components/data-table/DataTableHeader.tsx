@@ -15,8 +15,13 @@ export function DataTableHeader<TData, TMeta>({
 
   return (
     <th
-      key={column.id}
-      className={[column.className, !column.sortable && "px-3 py-2.5"].join(" ")}
+      className={[
+        "truncate text-left text-xs font-medium text-gray-500",
+        !column.sortable && "px-3 py-2.5",
+        column.className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {column.sortable ? (
         <button
