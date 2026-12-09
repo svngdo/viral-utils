@@ -12,7 +12,7 @@ export function Textarea({ ref, id, label, rows, error, ...props }: TextareaProp
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={textareaId} className="block text-sm font-medium">
+      <label htmlFor={textareaId} className="block text-sm font-medium text-gray-700">
         {label}
       </label>
 

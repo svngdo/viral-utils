@@ -19,7 +19,7 @@ export function DataTablePagination<T, M>({
     <div className="flex flex-wrap items-center justify-between gap-3 px-3">
       {/* Page size */}
       <div className="flex items-center gap-2 text-sm">
-        <span className="text-sm text-gray-400">Rows per page</span>
+        <span className="text-sm text-gray-500">Rows per page</span>
         <select
           className="rounded border border-gray-400 px-3 py-2 text-sm"
           disabled={disabled}
@@ -36,7 +36,7 @@ export function DataTablePagination<T, M>({
 
       {/* Pagination controls */}
       <div className="flex flex-wrap items-center gap-4 text-sm">
-        <span>
+        <span className="tabular-nums">
           {start}-{end} of {table.totalItems}
         </span>
 

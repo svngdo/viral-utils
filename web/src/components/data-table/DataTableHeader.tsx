@@ -14,15 +14,23 @@ export function DataTableHeader<TData, TMeta>({
       : column.header;
 
   return (
-    <th key={column.id} className={column.className}>
+    <th
+      className={[
+        "truncate text-left text-sm font-medium text-gray-500",
+        !column.sortable && "px-3 py-2.5",
+        column.className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       {column.sortable ? (
         <button
           type="button"
-          className="h-full w-full text-left"
+          className="flex h-full w-full items-center gap-1 px-3 py-2.5 text-left"
           onClick={() => table.toggleSorting(column.id)}
         >
-          {content}
-          {sort && (sort.desc ? " ↓" : " ↑")}
+          <span className="truncate">{content}</span>
+          {sort && (sort.desc ? "↓" : "↑")}
         </button>
       ) : (
         content
