@@ -16,7 +16,7 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
     header: "Name",
     className: "max-w-50",
     cell: ({ row }) => (
-      <div className="min-w-0">
+      <>
         <div className="truncate font-medium" title={row.nameTranslated ?? undefined}>
           {row.nameTranslated ?? "-"}
         </div>
@@ -25,7 +25,7 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
             {row.nameOriginal}
           </div>
         )}
-      </div>
+      </>
     ),
     sortable: true,
   },
@@ -46,7 +46,7 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
     header: "Topic / Niche",
     className: "max-w-50",
     cell: ({ row }) => (
-      <div className="min-w-0">
+      <>
         <div className="truncate" title={row.topic ?? undefined}>
           {row.topic ?? "-"}
         </div>
@@ -55,7 +55,7 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
             {row.niche}
           </div>
         )}
-      </div>
+      </>
     ),
     sortable: true,
   },

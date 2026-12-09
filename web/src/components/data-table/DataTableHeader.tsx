@@ -16,7 +16,7 @@ export function DataTableHeader<TData, TMeta>({
   return (
     <th
       className={[
-        "truncate text-left text-xs font-medium text-gray-500",
+        "truncate text-left text-sm font-medium text-gray-500",
         !column.sortable && "px-3 py-2.5",
         column.className,
       ]
@@ -26,7 +26,7 @@ export function DataTableHeader<TData, TMeta>({
       {column.sortable ? (
         <button
           type="button"
-          className="flex h-full w-full items-center gap-1 px-3 py-3 text-left"
+          className="flex h-full w-full items-center gap-1 px-3 py-2.5 text-left"
           onClick={() => table.toggleSorting(column.id)}
         >
           <span className="truncate">{content}</span>
