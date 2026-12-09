@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: Number(env.PORT || 3000),
+      strictPort: true,
     },
   };
 });
