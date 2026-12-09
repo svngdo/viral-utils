@@ -13,7 +13,7 @@ export function SearchInput({
     <input
       type="search"
       placeholder={placeholder}
-      className="rounded-md border px-3 py-2 text-sm font-medium"
+      className="rounded-md border px-3 py-2 text-sm"
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />

@@ -13,9 +13,20 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
   createSelectColumn(),
   {
     id: "nameTranslated",
-    header: "Translated Name",
+    header: "Name",
     className: "max-w-50",
-    cell: ({ row }) => row.nameTranslated ?? "-",
+    cell: ({ row }) => (
+      <>
+        <div className="truncate font-medium" title={row.nameTranslated ?? undefined}>
+          {row.nameTranslated ?? "-"}
+        </div>
+        {row.nameOriginal && (
+          <div className="truncate text-xs text-gray-500" title={row.nameOriginal}>
+            {row.nameOriginal}
+          </div>
+        )}
+      </>
+    ),
     sortable: true,
   },
   {
@@ -32,27 +43,54 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
   },
   {
     id: "topic",
-    header: "Topic",
-    cell: ({ row }) => row.topic,
-    sortable: true,
-  },
-  {
-    id: "niche",
-    header: "Niche",
-    cell: ({ row }) => row.niche,
+    header: "Topic / Niche",
+    className: "max-w-50",
+    cell: ({ row }) => (
+      <>
+        <div className="truncate" title={row.topic ?? undefined}>
+          {row.topic ?? "-"}
+        </div>
+        {row.niche && (
+          <div className="truncate text-xs text-gray-500" title={row.niche}>
+            {row.niche}
+          </div>
+        )}
+      </>
+    ),
     sortable: true,
   },
   {
     id: "url",
     header: "Url",
-    className: "max-w-40",
-    cell: ({ row }) => (row.url ? <span title={row.url}>{row.url}</span> : "-"),
+    className: "w-px",
+    cell: ({ row }) =>
+      row.url ? (
+        <a
+          href={row.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={row.url}
+          className="text-blue-600 hover:underline"
+        >
+          Open ↗
+        </a>
+      ) : (
+        "-"
+      ),
+    interactive: true,
   },
   {
     id: "note",
     header: "Note",
-    className: "max-w-50",
-    cell: ({ row }) => row.note,
+    className: "max-w-60",
+    cell: ({ row }) =>
+      row.note ? (
+        <div className="line-clamp-2 whitespace-normal" title={row.note}>
+          {row.note}
+        </div>
+      ) : (
+        "-"
+      ),
     sortable: true,
   },
   {

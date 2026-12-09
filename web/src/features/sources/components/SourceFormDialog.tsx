@@ -150,7 +150,7 @@ export function SourceFormDialog({
               label="Note"
               name="note"
               placeholder="Enter note"
-              rows={2}
+              rows={4}
               value={formValues.note}
               onChange={handleChange}
             />

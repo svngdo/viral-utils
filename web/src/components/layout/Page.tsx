@@ -21,7 +21,7 @@ export function PageHeader({ children }: { children: ReactNode }) {
 }
 
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="text-2xl font-bold">{children}</h1>;
+  return <h1 className="text-2xl font-semibold tracking-tight">{children}</h1>;
 }
 
 export function PageActions({ children }: { children: ReactNode }) {

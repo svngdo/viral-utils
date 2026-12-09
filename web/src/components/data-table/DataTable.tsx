@@ -25,13 +25,7 @@ export function DataTable<TData, TMeta>({
 
   return (
     <div className="w-full overflow-x-auto">
-      <table
-        className={[
-          "w-full table-auto border-collapse",
-          "[&_:is(th)]:text-left",
-          "[&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_:is(td,th)]:truncate",
-        ].join(" ")}
-      >
+      <table className="w-full table-auto border-collapse text-sm">
         <thead className="border-b border-gray-200">
           <tr>
             {columns.map((column) => (
@@ -61,9 +55,12 @@ export function DataTable<TData, TMeta>({
                   <td
                     key={column.id}
                     className={[
+                      "truncate px-3 py-2",
                       column.className,
                       column.interactive && "cursor-default",
-                    ].join(" ")}
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                     onDoubleClick={column.interactive ? stopPropagation : undefined}
                   >
                     {typeof column.cell === "function"
@@ -89,7 +86,9 @@ function FullRow({
 }) {
   return (
     <tr className="text-center">
-      <td colSpan={colSpan}>{children}</td>
+      <td colSpan={colSpan} className="px-3 py-2">
+        {children}
+      </td>
     </tr>
   );
 }
