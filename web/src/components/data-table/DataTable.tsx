@@ -19,8 +19,10 @@ export function DataTable<TData, TMeta>({
 }) {
   const rows = table.data;
 
-  function stopPropagation(e: React.SyntheticEvent) {
-    e.stopPropagation();
+  function isInteractiveTarget(e: React.SyntheticEvent) {
+    return (
+      e.target instanceof Element && e.target.closest("[data-interactive]") !== null
+    );
   }
 
   return (
@@ -42,34 +44,47 @@ export function DataTable<TData, TMeta>({
           ) : rows.length === 0 ? (
             <FullRow colSpan={columns.length}>{emptyMessage}</FullRow>
           ) : (
-            rows.map((row, index) => (
-              <tr
-                key={table.getRowId(row, index)}
-                className={[
-                  "hover:bg-gray-50",
-                  onRowDoubleClick && "cursor-pointer select-none",
-                ].join(" ")}
-                onDoubleClick={() => onRowDoubleClick?.(row)}
-              >
-                {columns.map((column) => (
-                  <td
-                    key={column.id}
-                    className={[
-                      "truncate px-3 py-2",
-                      column.className,
-                      column.interactive && "cursor-default",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    onDoubleClick={column.interactive ? stopPropagation : undefined}
-                  >
-                    {typeof column.cell === "function"
-                      ? column.cell({ table, row, column })
-                      : column.cell}
-                  </td>
-                ))}
-              </tr>
-            ))
+            rows.map((row, index) => {
+              const rowId = table.getRowId(row, index);
+              const isSelected = !!table.rowSelection[rowId];
+
+              return (
+                <tr
+                  key={rowId}
+                  aria-selected={isSelected}
+                  className={[
+                    isSelected ? "bg-gray-100" : "hover:bg-gray-50",
+                    "cursor-pointer select-none",
+                  ].join(" ")}
+                  onClick={(e) => {
+                    if (isInteractiveTarget(e)) return;
+                    table.togglePageRowSelected(rowId);
+                  }}
+                  onDoubleClick={(e) => {
+                    if (isInteractiveTarget(e)) return;
+                    onRowDoubleClick?.(row);
+                  }}
+                >
+                  {columns.map((column) => (
+                    <td
+                      key={column.id}
+                      data-interactive={column.interactive || undefined}
+                      className={[
+                        "truncate px-3 py-2",
+                        column.className,
+                        column.interactive && "cursor-default",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                    >
+                      {typeof column.cell === "function"
+                        ? column.cell({ table, row, column })
+                        : column.cell}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>
