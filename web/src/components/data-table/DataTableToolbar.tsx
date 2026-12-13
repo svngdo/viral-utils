@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 interface DataTableToolbarProps {
   search: string;
   onSearchChange: (value: string) => void;
-  searchPlaceHolder?: string;
+  searchPlaceholder?: string;
   isUpdating?: boolean;
   actions?: ReactNode;
 }
@@ -11,7 +11,7 @@ interface DataTableToolbarProps {
 export function DataTableToolbar({
   search,
   onSearchChange,
-  searchPlaceHolder = "Search...",
+  searchPlaceholder = "Search...",
   isUpdating = false,
   actions,
 }: DataTableToolbarProps) {
@@ -22,7 +22,7 @@ export function DataTableToolbar({
         <input
           type="search"
           value={search}
-          placeholder={searchPlaceHolder}
+          placeholder={searchPlaceholder}
           onChange={(e) => onSearchChange(e.target.value)}
           className={[
             "w-full max-w-64 rounded-md border bg-white px-3 py-2 text-sm outline-none",
