@@ -1,7 +1,7 @@
 import { type ColumnDef, createSelectColumn } from "@/components/data-table";
 import { Button } from "@/components/ui/Button";
 import type { System } from "@/features/systems/schemas";
-import { formatDateTime } from "@/lib/formatters";
+import { formatDate } from "@/lib/formatters";
 
 export type SystemsMeta = {
   onEdit: (system: System) => void;
@@ -26,13 +26,13 @@ export const columns: ColumnDef<System, SystemsMeta>[] = [
   {
     id: "createdAt",
     header: "Created at",
-    cell: ({ row }) => formatDateTime(row.createdAt),
+    cell: ({ row }) => formatDate(row.createdAt),
     sortable: true,
   },
   {
     id: "updatedAt",
     header: "Updated at",
-    cell: ({ row }) => formatDateTime(row.updatedAt),
+    cell: ({ row }) => formatDate(row.updatedAt),
     sortable: true,
   },
   {
