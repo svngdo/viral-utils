@@ -12,7 +12,7 @@ import {
   PageTitle,
 } from "@/components/layout/Page";
 import { Button } from "@/components/ui/Button";
-import { columns, type SystemsMeta } from "@/features/systems/columns";
+import { columns, type SystemMeta } from "@/features/systems/columns";
 import {
   SystemDialogs,
   useSystemDialogs,
@@ -29,7 +29,7 @@ export function SystemsPage() {
   const invalidateSystems = useInvalidateSystems();
   const dialogs = useSystemDialogs();
 
-  const table = useTable<System, SystemsMeta>({
+  const table = useTable<System, SystemMeta>({
     data: data?.pageItems ?? [],
     totalItems: data?.totalItems ?? 0,
     getRowId: (row: System) => row.id,

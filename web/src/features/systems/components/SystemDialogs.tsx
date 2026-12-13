@@ -10,13 +10,13 @@ export type DialogState =
   | { type: "delete"; ids: string[] }
   | null;
 
-type SystemDialogProps = {
+type SystemDialogsProps = {
   dialog: DialogState;
   onClose: () => void;
   onDeleted?: (deletedCount: number) => void;
 };
 
-export function SystemDialogs({ dialog, onClose, onDeleted }: SystemDialogProps) {
+export function SystemDialogs({ dialog, onClose, onDeleted }: SystemDialogsProps) {
   switch (dialog?.type) {
     case "create":
       return <CreateSystemDialog onClose={onClose} />;

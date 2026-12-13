@@ -87,7 +87,7 @@ async def update_source(
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_source(
+async def delete_sources(
     db: DB,
     *,
     body: BulkDeleteRequest,
