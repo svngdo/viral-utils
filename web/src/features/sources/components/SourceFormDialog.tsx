@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { PlatformSelect } from "@/features/sources/components/PlatformSelect";
 import {
   type SourceFormData,
-  type SourceFormError,
+  type SourceFormErrors,
   type SourceFormValues,
   sourceFormSchema,
 } from "@/features/sources/schemas";
@@ -44,7 +44,7 @@ export function SourceFormDialog({
 }: SourceFormDialogProps) {
   // Keep all inputs as strings so React inputs remain controlled.
   const [formValues, setFormValues] = useState<SourceFormValues>(initialValues);
-  const [formErrors, setFormErrors] = useState<SourceFormError>({});
+  const [formErrors, setFormErrors] = useState<SourceFormErrors>({});
 
   function updateField(name: keyof SourceFormValues, value: string) {
     // Clear previous server error as soon as the user edits any field.

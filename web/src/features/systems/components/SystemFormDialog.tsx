@@ -13,7 +13,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Textarea } from "@/components/ui/Textarea";
 import {
   type SystemFormData,
-  type SystemFormError,
+  type SystemFormErrors,
   type SystemFormValues,
   systemFormSchema,
 } from "@/features/systems/schemas";
@@ -40,7 +40,7 @@ export function SystemFormDialog({
   onClose,
 }: SystemFormDialogProps) {
   const [formValues, setFormValues] = useState<SystemFormValues>(initialValues);
-  const [formErrors, setFormErrors] = useState<SystemFormError>({});
+  const [formErrors, setFormErrors] = useState<SystemFormErrors>({});
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = e.target;
