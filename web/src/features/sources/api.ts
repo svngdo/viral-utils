@@ -3,7 +3,7 @@ import type { Source, SourceFormData } from "@/features/sources/schemas";
 import { api } from "@/lib/api";
 import type { Page } from "@/lib/types";
 
-export async function fetchSources({
+export async function getSources({
   pagination,
   sorting,
   search,
