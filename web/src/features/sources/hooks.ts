@@ -8,7 +8,7 @@ import type { TableState } from "@/components/data-table/types";
 import {
   createSource,
   deleteSources,
-  fetchSources,
+  getSources,
   updateSource,
 } from "@/features/sources/api";
 import { queryKeys } from "@/lib/queryKeys";
@@ -23,7 +23,7 @@ export function useSourcesQuery(tableState: TableState) {
 
   return useQuery({
     queryKey: [...queryKeys.sources, pagination, sorting, debouncedSearch],
-    queryFn: () => fetchSources({ pagination, sorting, search: debouncedSearch }),
+    queryFn: () => getSources({ pagination, sorting, search: debouncedSearch }),
     placeholderData: keepPreviousData,
   });
 }
