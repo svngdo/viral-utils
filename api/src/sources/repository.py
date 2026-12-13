@@ -27,19 +27,11 @@ _SOURCE_COLUMNS = """
 """
 
 
-async def _build_source_search_text(
-    db: AsyncConnection,
+def _build_source_search_text(
     source_id: str,
     data: SourceRequest,
-) -> tuple[str, str | None]:
-    system = None
-    if data.system_id is not None:
-        system = await get_system_by_id(db, data.system_id)
-        if system is None:
-            raise SystemNotFoundError()
-
-    system_name = system.name if system else None
-    search_text = normalize_text(
+) -> str:
+    return normalize_text(
         [
             source_id,
             data.platform,
@@ -51,7 +43,20 @@ async def _build_source_search_text(
             data.note,
         ]
     )
-    return search_text, system_name
+
+
+async def _resolve_system_name(
+    db: AsyncConnection,
+    system_id: UUID | None,
+) -> str | None:
+    if system_id is None:
+        return None
+
+    system = await get_system_by_id(db, system_id)
+    if system is None:
+        raise SystemNotFoundError()
+
+    return system.name
 
 
 _SOURCE_SELECT_COLUMNS = """
@@ -127,9 +132,8 @@ async def create_source(
     data: SourceRequest,
 ) -> Source:
     source_id = str(uuid4())
-    search_text, system_name = await _build_source_search_text(
-        db, source_id, data
-    )
+    system_name = await _resolve_system_name(db, data.system_id)
+    search_text = _build_source_search_text(source_id, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -225,9 +229,8 @@ async def update_source(
         return None
 
     source_id_str = str(source_id)
-    search_text, system_name = await _build_source_search_text(
-        db, source_id_str, data
-    )
+    system_name = await _resolve_system_name(db, data.system_id)
+    search_text = _build_source_search_text(source_id_str, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
