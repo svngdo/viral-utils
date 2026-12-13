@@ -6,7 +6,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructive";
 
-const variants: Record<ButtonVariant, string> = {
+const VARIANTS: Record<ButtonVariant, string> = {
   default: "bg-gray-900 text-white hover:bg-gray-700",
   secondary: "bg-gray-200 text-gray-900 hover:bg-gray-300",
   outline: "border border-gray-300 bg-transparent text-gray-900 hover:bg-gray-100",
@@ -28,7 +28,7 @@ export function Button({
         "rounded-md px-3 py-2 text-sm font-medium transition-colors",
         "cursor-pointer",
         "disabled:cursor-not-allowed disabled:opacity-50",
-        variants[variant],
+        VARIANTS[variant],
         className,
       ].join(" ")}
     />

@@ -48,7 +48,7 @@ export async function updateSystem({
   });
 }
 
-export async function deleteSystems({ ids }: { ids: Array<string> }): Promise<void> {
+export async function deleteSystems({ ids }: { ids: string[] }): Promise<void> {
   await api<void>("/systems", {
     method: "DELETE",
     body: JSON.stringify({ ids }),
