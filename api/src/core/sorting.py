@@ -1,6 +1,9 @@
 from pydantic.alias_generators import to_camel
 
-from src.core.exceptions import InvalidSortingColumn, InvalidSortingExpression
+from src.core.exceptions import (
+    InvalidSortingColumnError,
+    InvalidSortingExpressionError,
+)
 from src.core.schemas import BaseSchema, ColumnSort
 
 
@@ -20,10 +23,10 @@ def parse_sorting(
         direction = rest[0].lower() if rest else "asc"
 
         if len(rest) > 1 or direction not in ("asc", "desc"):
-            raise InvalidSortingExpression(expression=expression)
+            raise InvalidSortingExpressionError(expression=expression)
 
         if column not in snake_by_camel:
-            raise InvalidSortingColumn(column=column)
+            raise InvalidSortingColumnError(column=column)
 
         result.append(ColumnSort(id=snake_by_camel[column], desc=direction == "desc"))
 
