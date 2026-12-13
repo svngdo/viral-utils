@@ -17,10 +17,10 @@ _SORT_COLUMN_MAP = {
 }
 
 
-def build_system_search_text(
+def _build_system_search_text(
     system_id: str,
     data: SystemRequest,
-):
+) -> str:
     return normalize_text(
         [
             system_id,
@@ -97,7 +97,7 @@ async def create_system(
     system_id = str(uuid4())
     name_sort = normalize_text([data.name])
     description_sort = normalize_text([data.description]) if data.description else None
-    search_text = build_system_search_text(system_id, data)
+    search_text = _build_system_search_text(system_id, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -197,7 +197,7 @@ async def update_system(
     system_id_str = str(system_id)
     name_sort = normalize_text([data.name])
     description_sort = normalize_text([data.description]) if data.description else None
-    search_text = build_system_search_text(system_id_str, data)
+    search_text = _build_system_search_text(system_id_str, data)
 
     result = await db.execute(
         text("""
