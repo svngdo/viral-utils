@@ -48,7 +48,7 @@ export function timeAgo(value: Date | string | null | undefined): string {
   return "just now";
 }
 
-export function formatDateTime(value: Date | string): string {
+export function formatDate(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
 
   if (Number.isNaN(date.getTime())) {
