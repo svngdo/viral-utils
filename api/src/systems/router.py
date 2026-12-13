@@ -95,7 +95,7 @@ async def update_system(
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_system(
+async def delete_systems(
     db: DB,
     *,
     body: BulkDeleteRequest,

@@ -3,12 +3,12 @@ import { Button } from "@/components/ui/Button";
 import type { System } from "@/features/systems/schemas";
 import { formatDateTime } from "@/lib/formatters";
 
-export type SystemsMeta = {
+export type SystemMeta = {
   onEdit: (system: System) => void;
   onDelete: (system: System) => void;
 };
 
-export const columns: ColumnDef<System, SystemsMeta>[] = [
+export const columns: ColumnDef<System, SystemMeta>[] = [
   createSelectColumn(),
   {
     id: "name",
