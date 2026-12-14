@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { useDeleteSystems } from "@/features/systems/hooks";
 
 type DeleteDialogProps = {
-  idsToDelete: Array<string>;
+  idsToDelete: string[];
   onClose: () => void;
   onDeleted?: (deletedCount: number) => void;
 };

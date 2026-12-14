@@ -25,13 +25,13 @@ export const columns: ColumnDef<System, SystemMeta>[] = [
   },
   {
     id: "createdAt",
-    header: "Created at",
+    header: "Created At",
     cell: ({ row }) => formatDate(row.createdAt),
     sortable: true,
   },
   {
     id: "updatedAt",
-    header: "Updated at",
+    header: "Updated At",
     cell: ({ row }) => formatDate(row.updatedAt),
     sortable: true,
   },

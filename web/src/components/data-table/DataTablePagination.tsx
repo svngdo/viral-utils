@@ -3,12 +3,12 @@ import { Button } from "@/components/ui/Button";
 
 const PAGE_SIZES = [5, 10, 20, 30, 50];
 
-export function DataTablePagination<T, M>({
+export function DataTablePagination<TData, TMeta>({
   table,
   pageSizes = PAGE_SIZES,
   disabled = false,
 }: {
-  table: Table<T, M>;
+  table: Table<TData, TMeta>;
   pageSizes?: number[];
   disabled?: boolean;
 }) {

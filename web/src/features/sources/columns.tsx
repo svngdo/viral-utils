@@ -61,7 +61,7 @@ export const columns: ColumnDef<Source, SourceMeta>[] = [
   },
   {
     id: "url",
-    header: "Url",
+    header: "URL",
     className: "w-px",
     cell: ({ row }) =>
       row.url ? (

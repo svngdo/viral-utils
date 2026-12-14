@@ -5,7 +5,7 @@ import type {
 } from "@/components/data-table/types";
 import { generatePageNumbers } from "@/components/data-table/utils";
 
-export function useTable<T, M>({
+export function useTable<TData, TMeta>({
   data,
   totalItems,
   getRowId,
@@ -30,10 +30,10 @@ export function useTable<T, M>({
 
   reset,
 }: {
-  data: T[];
+  data: TData[];
   totalItems: number;
-  getRowId?: (row: T, index: number) => string;
-  meta?: M;
+  getRowId?: (row: TData, index: number) => string;
+  meta?: TMeta;
 } & TableState) {
   /**
    * Pagination
@@ -147,7 +147,7 @@ export function useTable<T, M>({
   /**
    * Row Selection
    */
-  function resolveRowId(row: T, index: number) {
+  function resolveRowId(row: TData, index: number) {
     return getRowId ? getRowId(row, index) : String(index);
   }
 
@@ -229,6 +229,6 @@ export function useTable<T, M>({
 
     reset,
 
-    meta: meta as M,
+    meta: meta as TMeta,
   };
 }
