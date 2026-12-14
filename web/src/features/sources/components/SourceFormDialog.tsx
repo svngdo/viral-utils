@@ -19,6 +19,7 @@ import {
   sourceFormSchema,
 } from "@/features/sources/schemas";
 import { SystemSelect } from "@/features/systems";
+import { ApiError } from "@/lib/api";
 import { toFieldErrors } from "@/lib/zod";
 
 // Shared modal form used by both CreateSourceDialog and EditSourceDialog.
@@ -50,7 +51,7 @@ export function SourceFormDialog({
     // Clear previous server error as soon as the user edits any field.
     if (error) resetError();
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    setFormErrors({});
+    setFormErrors((prev) => ({ ...prev, [name]: undefined }));
   }
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
@@ -71,7 +72,10 @@ export function SourceFormDialog({
     try {
       await onSubmit(result.data);
       onClose();
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.fields) {
+        setFormErrors(err.fields);
+      }
       // Mutation error is displayed via the `error` prop; keep dialog open for edits.
     }
   }

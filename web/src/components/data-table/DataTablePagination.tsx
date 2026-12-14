@@ -51,18 +51,14 @@ export function DataTablePagination<TData, TMeta>({
             typeof pageIndex === "number" ? (
               <Button
                 key={pageIndex}
+                disabled={disabled}
                 variant={table.pageIndex === pageIndex ? "secondary" : "outline"}
                 onClick={() => table.setPageIndex(pageIndex)}
               >
                 {pageIndex + 1}
               </Button>
             ) : (
-              <span
-                key={`ellipsis-${pageIndex}`}
-                // key={`ellipsis-${pageIndex}-${table.pageNumbers.indexOf(pageIndex)}`}
-              >
-                ...
-              </span>
+              <span key={pageIndex}>...</span>
             ),
           )}
 

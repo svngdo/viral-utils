@@ -9,6 +9,16 @@ from src.core.text import normalize_text
 from src.systems.schemas import (
     System,
     SystemRequest,
+    SystemUpdateRequest,
+)
+
+SORTABLE_COLUMNS: frozenset[str] = frozenset(
+    {
+        "name",
+        "description",
+        "created_at",
+        "updated_at",
+    }
 )
 
 _SORT_COLUMN_MAP = {
@@ -56,7 +66,6 @@ async def list_systems(
                 id,
                 name,
                 description,
-                search_text,
                 created_at,
                 updated_at
             FROM systems
@@ -126,7 +135,6 @@ async def create_system(
                 id,
                 name,
                 description,
-                search_text,
                 created_at,
                 updated_at
          """),
@@ -155,7 +163,6 @@ async def get_system_by_id(
                 id,
                 name,
                 description,
-                search_text,
                 created_at,
                 updated_at
             FROM systems
@@ -192,12 +199,24 @@ async def get_system_count(db: AsyncConnection, search: str) -> int:
 async def update_system(
     db: AsyncConnection,
     system_id: UUID,
-    data: SystemRequest,
+    data: SystemUpdateRequest,
 ) -> System | None:
+    existing = await get_system_by_id(db, system_id)
+    if existing is None:
+        return None
+
+    updates = data.model_dump(exclude_unset=True)
+    merged = SystemRequest(
+        name=updates.get("name", existing.name),
+        description=updates.get("description", existing.description),
+    )
+
     system_id_str = str(system_id)
-    name_sort = normalize_text([data.name])
-    description_sort = normalize_text([data.description]) if data.description else None
-    search_text = _build_system_search_text(system_id_str, data)
+    name_sort = normalize_text([merged.name])
+    description_sort = (
+        normalize_text([merged.description]) if merged.description else None
+    )
+    search_text = _build_system_search_text(system_id_str, merged)
 
     result = await db.execute(
         text("""
@@ -215,15 +234,14 @@ async def update_system(
                 id,
                 name,
                 description,
-                search_text,
                 created_at,
                 updated_at
         """),
         {
             "id": system_id_str,
-            "name": data.name,
+            "name": merged.name,
             "name_sort": name_sort,
-            "description": data.description,
+            "description": merged.description,
             "description_sort": description_sort,
             "search_text": search_text,
             "updated_at": datetime.now(UTC).isoformat(),

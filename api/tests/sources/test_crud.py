@@ -23,8 +23,9 @@ def test_source_url_is_computed_from_platform_and_external_id(
         "/sources",
         json={"platform": platform, "externalId": external_id},
     )
-    assert created.status_code == 200, created.text
+    assert created.status_code == 201, created.text
     assert created.json()["url"] == expected_url
+    assert "searchText" not in created.json()
 
 
 def test_source_url_is_read_only_and_updates_with_platform_or_external_id(
@@ -82,3 +83,59 @@ def test_patch_missing_source_returns_source_not_found(client: TestClient):
             "message": "Source not found",
         }
     }
+
+
+def test_patch_source_preserves_omitted_fields_and_clears_explicit_null(
+    client: TestClient,
+):
+    system = client.post("/systems", json={"name": "Sys A"}).json()
+    created = client.post(
+        "/sources",
+        json={
+            "systemId": system["id"],
+            "platform": "douyin",
+            "externalId": "ext_partial",
+            "nameOriginal": "Orig",
+            "nameTranslated": "Trans",
+            "topic": "Tech",
+            "niche": "AI",
+            "note": "Initial note",
+        },
+    )
+    assert created.status_code == 201
+    source_id = created.json()["id"]
+
+    # Partial update: only update note, all other fields should remain intact
+    partial = client.patch(
+        f"/sources/{source_id}",
+        json={"note": "Updated note"},
+    )
+    assert partial.status_code == 200, partial.text
+    body = partial.json()
+    assert body["systemId"] == system["id"]
+    assert body["systemName"] == "Sys A"
+    assert body["platform"] == "douyin"
+    assert body["externalId"] == "ext_partial"
+    assert body["nameOriginal"] == "Orig"
+    assert body["nameTranslated"] == "Trans"
+    assert body["topic"] == "Tech"
+    assert body["niche"] == "AI"
+    assert body["note"] == "Updated note"
+
+    # Explicit null clears nullable fields
+    cleared = client.patch(
+        f"/sources/{source_id}",
+        json={"systemId": None, "note": None},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["systemId"] is None
+    assert cleared.json()["systemName"] is None
+    assert cleared.json()["note"] is None
+    assert cleared.json()["topic"] == "Tech"
+
+    # Explicit null for non-nullable required fields is rejected
+    invalid = client.patch(
+        f"/sources/{source_id}",
+        json={"platform": None},
+    )
+    assert invalid.status_code == 422

@@ -1,14 +1,17 @@
 import sqlite3
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 from src.core.text import normalize_text
 
-OLD_DB = "~/Desktop/viral-utils/v0.db"
-NEW_DB = "~/Desktop/viral-utils/v1.db"
+OLD_DB = Path("~/Desktop/viral-utils/v0.db").expanduser()
+NEW_DB = Path("~/Desktop/viral-utils/v1.db").expanduser()
 
 
-def unix_to_iso(timestamp: int):
+def unix_to_iso(timestamp: int | None) -> str | None:
+    if timestamp is None:
+        return None
     return datetime.fromtimestamp(timestamp, tz=UTC).isoformat()
 
 
@@ -156,6 +159,42 @@ def transfer_sources():
             FROM users
         """).fetchall()
 
+        items = []
+        for row in rows:
+            if row["name"] is None:
+                continue
+            source_id = str(uuid.uuid4())
+            items.append(
+                {
+                    **dict(row),
+                    "id": source_id,
+                    "system_id": get_system_id(
+                        source_name_to_system_name,
+                        system_name_to_id,
+                        row["name"],
+                    ),
+                    "platform": "douyin",
+                    "external_id": row["sec_uid"],
+                    "name_original": row["name"],
+                    "name_translated": row["translated_name"],
+                    "search_text": normalize_text(
+                        [
+                            source_id,
+                            "douyin",
+                            row["sec_uid"],
+                            row["name"],
+                            row["translated_name"],
+                            row["topic"],
+                            row["niche"],
+                            row["note"],
+                        ]
+                    ),
+                    "last_fetched": unix_to_iso(row["last_fetched"]),
+                    "created_at": unix_to_iso(row["created_at"]),
+                    "updated_at": unix_to_iso(row["updated_at"]),
+                }
+            )
+
         new_conn.executemany(
             """
             INSERT INTO sources (
@@ -189,44 +228,12 @@ def transfer_sources():
                 :updated_at
             )
         """,
-            [
-                {
-                    **dict(row),
-                    "id": str(uuid.uuid4()),
-                    "system_id": get_system_id(
-                        source_name_to_system_name,
-                        system_name_to_id,
-                        row["name"],
-                    ),
-                    "platform": "douyin",
-                    "external_id": row["sec_uid"],
-                    "name_original": row["name"],
-                    "name_translated": row["translated_name"],
-                    "search_text": normalize_text(
-                        [
-                            f"{uuid.uuid4()!s}",
-                            source_name_to_system_name[row["name"]],
-                            "douyin",
-                            row["sec_uid"],
-                            row["name"],
-                            row["translated_name"],
-                            row["topic"],
-                            row["niche"],
-                            row["note"],
-                        ]
-                    ),
-                    "last_fetched": unix_to_iso(row["last_fetched"]),
-                    "created_at": unix_to_iso(row["created_at"]),
-                    "updated_at": unix_to_iso(row["updated_at"]),
-                }
-                for row in rows
-                if row["name"] is not None
-            ],
+            items,
         )
 
         new_conn.commit()
 
-        print(f"Transferred {len(rows)} sources.")
+        print(f"Transferred {len(items)} sources.")
 
     except Exception:
         new_conn.rollback()

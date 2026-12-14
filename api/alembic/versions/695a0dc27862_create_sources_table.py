@@ -31,7 +31,7 @@ def upgrade() -> None:
             niche           TEXT,
             note            TEXT,
             search_text     TEXT,
-            last_fetched    INTEGER,
+            last_fetched    TEXT,
             created_at      TEXT NOT NULL,
             updated_at      TEXT NOT NULL,
 

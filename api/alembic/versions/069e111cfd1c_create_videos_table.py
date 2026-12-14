@@ -30,7 +30,7 @@ def upgrade() -> None:
             duration            INTEGER,
             like_count          INTEGER NOT NULL DEFAULT 0,
             video_url           TEXT,
-            published_at        INTEGER,
+            published_at        TEXT,
             status              TEXT NOT NULL DEFAULT 'pending',
             created_at          TEXT NOT NULL,
             updated_at          TEXT NOT NULL,

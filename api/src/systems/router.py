@@ -16,6 +16,7 @@ from src.systems.exceptions import (
 from src.systems.schemas import (
     System,
     SystemRequest,
+    SystemUpdateRequest,
 )
 
 router = APIRouter(prefix="/systems")
@@ -30,7 +31,7 @@ async def list_systems(
     limit: Annotated[int, Query(ge=1, le=100)],
     offset: Annotated[int, Query(ge=0)],
 ) -> Page[System]:
-    parsed_sorting = parse_sorting(sorting, System)
+    parsed_sorting = parse_sorting(sorting, systems_repo.SORTABLE_COLUMNS)
     systems = await systems_repo.list_systems(
         db,
         search=search,
@@ -48,7 +49,7 @@ async def list_system_options(db: DB) -> list[SelectOption]:
     return await systems_repo.list_system_options(db)
 
 
-@router.post("")
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def create_system(
     db: DB,
     *,
@@ -79,7 +80,7 @@ async def update_system(
     db: DB,
     *,
     system_id: UUID,
-    request: SystemRequest,
+    request: SystemUpdateRequest,
 ) -> System:
     try:
         updated = await systems_repo.update_system(db, system_id, request)

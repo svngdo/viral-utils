@@ -12,6 +12,27 @@ type ErrorBody = {
   };
 };
 
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly fields?: Record<string, string>;
+
+  constructor(
+    message: string,
+    options: {
+      status: number;
+      code?: string;
+      fields?: Record<string, string>;
+    },
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = options.status;
+    this.code = options.code;
+    this.fields = options.fields;
+  }
+}
+
 const baseUrl = import.meta.env.VITE_API_URL;
 
 function getErrorMessage(result: ErrorBody | null, status: number): string {
@@ -19,6 +40,16 @@ function getErrorMessage(result: ErrorBody | null, status: number): string {
     return result.error.message;
   }
   return `Request failed (${status})`;
+}
+
+function getErrorFields(result: ErrorBody | null): Record<string, string> | undefined {
+  const fields = result?.error?.fields;
+  if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+    return undefined;
+  }
+  return Object.values(fields).every((value) => typeof value === "string")
+    ? fields
+    : undefined;
 }
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
@@ -49,7 +80,11 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   const result = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(result, response.status));
+    throw new ApiError(getErrorMessage(result, response.status), {
+      status: response.status,
+      code: typeof result?.error?.code === "string" ? result.error.code : undefined,
+      fields: getErrorFields(result),
+    });
   }
 
   return result as T;

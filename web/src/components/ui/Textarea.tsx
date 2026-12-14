@@ -6,9 +6,17 @@ type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   error?: string;
 };
 
-export function Textarea({ ref, id, label, rows, error, ...props }: TextareaProps) {
+export function Textarea({
+  ref,
+  id,
+  label,
+  rows,
+  error,
+  className,
+  ...props
+}: TextareaProps) {
   const generatedId = useId();
-  const textareaId = id ?? props.name ?? generatedId;
+  const textareaId = id ?? generatedId;
 
   return (
     <div className="space-y-1.5">
@@ -27,7 +35,10 @@ export function Textarea({ ref, id, label, rows, error, ...props }: TextareaProp
           error
             ? "border-red-500 focus:border-red-500 focus:ring-red-100"
             : "border-gray-300 focus:border-gray-500 focus:ring-gray-200",
-        ].join(" ")}
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
       />
 
       {error && (

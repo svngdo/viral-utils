@@ -1,17 +1,19 @@
+from collections.abc import Collection
+
 from pydantic.alias_generators import to_camel
 
 from src.core.exceptions import (
     InvalidSortingColumnError,
     InvalidSortingExpressionError,
 )
-from src.core.schemas import BaseSchema, ColumnSort
+from src.core.schemas import ColumnSort
 
 
 def parse_sorting(
     sorting: str,
-    schema: type[BaseSchema],
+    allowed_columns: Collection[str],
 ) -> list[ColumnSort]:
-    snake_by_camel = {to_camel(name): name for name in schema.model_fields}
+    snake_by_camel = {to_camel(name): name for name in allowed_columns}
 
     result: list[ColumnSort] = []
 

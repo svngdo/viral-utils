@@ -140,8 +140,6 @@ export function useTable<TData, TMeta>({
    */
   function handleSetSearch(value: string) {
     setSearch(value);
-    setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
-    clearRowSelection();
   }
 
   /**
