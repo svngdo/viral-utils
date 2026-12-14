@@ -5,10 +5,10 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort
+from src.core.text import normalize_text
 from src.sources.schemas import Source, SourceRequest
 from src.systems.exceptions import SystemNotFoundError
 from src.systems.repository import get_system_by_id
-from src.utils.text import normalize_text
 
 _SOURCE_COLUMNS = """
     id,

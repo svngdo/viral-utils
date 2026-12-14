@@ -5,11 +5,11 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort, SelectOption
+from src.core.text import normalize_text
 from src.systems.schemas import (
     System,
     SystemRequest,
 )
-from src.utils.text import normalize_text
 
 _SORT_COLUMN_MAP = {
     "name": "name_sort",
