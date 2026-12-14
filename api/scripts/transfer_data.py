@@ -2,7 +2,7 @@ import sqlite3
 import uuid
 from datetime import UTC, datetime
 
-from src.utils.text import normalize_text
+from src.core.text import normalize_text
 
 OLD_DB = "~/Desktop/viral-utils/v0.db"
 NEW_DB = "~/Desktop/viral-utils/v1.db"
