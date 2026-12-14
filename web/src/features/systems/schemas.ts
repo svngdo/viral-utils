@@ -26,4 +26,4 @@ export type System = z.output<typeof systemSchema>;
 
 export type SystemFormValues = z.input<typeof systemFormSchema>;
 export type SystemFormData = z.output<typeof systemFormSchema>;
-export type SystemFormError = Partial<Record<keyof SystemFormData, string>>;
+export type SystemFormErrors = Partial<Record<keyof SystemFormValues, string>>;

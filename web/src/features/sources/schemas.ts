@@ -66,4 +66,4 @@ export type SourceFormValues = z.input<typeof sourceFormSchema>;
 
 export type SourceFormData = z.output<typeof sourceFormSchema>;
 
-export type SourceFormError = Partial<Record<keyof SourceFormValues, string>>;
+export type SourceFormErrors = Partial<Record<keyof SourceFormValues, string>>;
