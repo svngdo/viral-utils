@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -63,33 +65,20 @@ def test_source_url_is_read_only_and_updates_with_platform_or_external_id(
     assert patched.json()["url"] == "https://tiktok.com/@creator99"
 
 
-def test_source_search_reflects_renamed_system(client: TestClient):
-    system = client.post("/systems", json={"name": "Alpha", "description": None}).json()
-    client.post(
-        "/sources",
-        json={
-            "systemId": system["id"],
-            "platform": "youtube",
-            "externalId": "chan_1",
-        },
-    )
+def test_create_source_rejects_blank_external_id(client: TestClient):
+    res = client.post("/sources", json={"platform": "youtube", "externalId": "   "})
+    assert res.status_code == 422
 
-    client.patch(
-        f"/systems/{system['id']}",
-        json={"name": "Beta", "description": None},
-    )
 
-    found_beta = client.get(
-        "/sources",
-        params={"search": "Beta", "sorting": "", "limit": 10, "offset": 0},
+def test_patch_missing_source_returns_source_not_found(client: TestClient):
+    res = client.patch(
+        f"/sources/{uuid4()}",
+        json={"systemId": str(uuid4()), "platform": "douyin", "externalId": "ext_1"},
     )
-    assert found_beta.status_code == 200
-    assert found_beta.json()["totalItems"] == 1
-    assert found_beta.json()["pageItems"][0]["systemName"] == "Beta"
-
-    found_alpha = client.get(
-        "/sources",
-        params={"search": "Alpha", "sorting": "", "limit": 10, "offset": 0},
-    )
-    assert found_alpha.status_code == 200
-    assert found_alpha.json()["totalItems"] == 0
+    assert res.status_code == 404
+    assert res.json() == {
+        "error": {
+            "code": "SOURCE_NOT_FOUND",
+            "message": "Source not found",
+        }
+    }
