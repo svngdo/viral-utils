@@ -27,7 +27,7 @@ class NotFoundError(AppError):
     code = "NOT_FOUND"
 
 
-class InvalidSortingExpression(AppError):
+class InvalidSortingExpressionError(AppError):
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
     code = "INVALID_SORTING_EXPRESSION"
 
@@ -35,7 +35,7 @@ class InvalidSortingExpression(AppError):
         super().__init__(f"Invalid sorting expression: {expression}")
 
 
-class InvalidSortingColumn(AppError):
+class InvalidSortingColumnError(AppError):
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
     code = "INVALID_SORTING_COLUMN"
 
