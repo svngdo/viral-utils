@@ -1,20 +1,3 @@
-export function buildListParams({
-  pagination,
-  sorting,
-  search,
-}: {
-  pagination: { pageIndex: number; pageSize: number };
-  sorting: { id: string; desc: boolean }[];
-  search: string;
-}) {
-  return {
-    search,
-    sorting: sorting.map(({ id, desc }) => `${id}${desc ? " desc" : ""}`).join(","),
-    limit: pagination.pageSize,
-    offset: pagination.pageIndex * pagination.pageSize,
-  };
-}
-
 export function generatePageNumbers(
   currentPage: number,
   totalPages: number,

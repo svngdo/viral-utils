@@ -15,4 +15,3 @@ export type {
 } from "@/components/data-table/types";
 export { useTable } from "@/components/data-table/useTable";
 export { useTableState } from "@/components/data-table/useTableState";
-export { buildListParams } from "@/components/data-table/utils";

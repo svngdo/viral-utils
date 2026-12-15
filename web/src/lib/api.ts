@@ -1,5 +1,22 @@
 type QueryValue = string | number | boolean | undefined;
 
+export function buildListParams({
+  pagination,
+  sorting,
+  search,
+}: {
+  pagination: { pageIndex: number; pageSize: number };
+  sorting: { id: string; desc: boolean }[];
+  search: string;
+}): Record<string, QueryValue> {
+  return {
+    search,
+    sorting: sorting.map(({ id, desc }) => `${id}${desc ? " desc" : ""}`).join(","),
+    limit: pagination.pageSize,
+    offset: pagination.pageIndex * pagination.pageSize,
+  };
+}
+
 interface ApiOptions extends RequestInit {
   params?: Record<string, QueryValue>;
 }

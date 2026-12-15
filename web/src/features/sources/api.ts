@@ -1,7 +1,6 @@
 import type { PaginationState, SortingState } from "@/components/data-table/types";
-import { buildListParams } from "@/components/data-table/utils";
 import type { Source, SourceFormData } from "@/features/sources/schemas";
-import { api } from "@/lib/api";
+import { api, buildListParams } from "@/lib/api";
 import type { Page } from "@/lib/types";
 
 export async function getSources({

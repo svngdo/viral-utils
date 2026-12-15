@@ -1,7 +1,6 @@
 import type { PaginationState, SortingState } from "@/components/data-table/types";
-import { buildListParams } from "@/components/data-table/utils";
 import type { System, SystemFormData } from "@/features/systems/schemas";
-import { api } from "@/lib/api";
+import { api, buildListParams } from "@/lib/api";
 import type { Page, SelectOption } from "@/lib/types";
 
 export async function getSystems(params: {
