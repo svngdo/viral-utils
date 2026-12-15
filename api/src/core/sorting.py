@@ -1,4 +1,4 @@
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 
 from pydantic.alias_generators import to_camel
 
@@ -33,3 +33,21 @@ def parse_sorting(
         result.append(ColumnSort(id=snake_by_camel[column], desc=direction == "desc"))
 
     return result
+
+
+def build_order_by(
+    sorting: list[ColumnSort],
+    sort_columns: Mapping[str, str],
+    default: str,
+) -> str:
+    if not sorting:
+        return default
+
+    clauses: list[str] = []
+    for order in sorting:
+        if order.id not in sort_columns:
+            raise InvalidSortingColumnError(column=order.id)
+        direction = "DESC" if order.desc else "ASC"
+        clauses.append(f"{sort_columns[order.id]} {direction} NULLS LAST")
+
+    return ", ".join(clauses)

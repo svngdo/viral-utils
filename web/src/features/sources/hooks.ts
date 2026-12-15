@@ -13,7 +13,7 @@ import {
 } from "@/features/sources/api";
 import { queryKeys } from "@/lib/queryKeys";
 
-function useInvalidateSources() {
+export function useInvalidateSources() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: queryKeys.sources });
 }

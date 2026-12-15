@@ -139,3 +139,97 @@ def test_patch_source_preserves_omitted_fields_and_clears_explicit_null(
         json={"platform": None},
     )
     assert invalid.status_code == 422
+
+
+def test_get_source_by_id_returns_source_or_404(client: TestClient):
+    created = client.post(
+        "/sources",
+        json={"platform": "youtube", "externalId": "UC_get_1"},
+    ).json()
+
+    found = client.get(f"/sources/{created['id']}")
+    assert found.status_code == 200
+    assert found.json()["id"] == created["id"]
+    assert found.json()["externalId"] == "UC_get_1"
+
+    missing = client.get(f"/sources/{uuid4()}")
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "SOURCE_NOT_FOUND"
+
+
+def test_create_and_patch_source_conflict_returns_409(client: TestClient):
+    first = client.post(
+        "/sources",
+        json={"platform": "douyin", "externalId": "Unique_Ext"},
+    )
+    assert first.status_code == 201
+
+    # Case-insensitive duplicate on create
+    dup_create = client.post(
+        "/sources",
+        json={"platform": "douyin", "externalId": "unique_ext"},
+    )
+    assert dup_create.status_code == 409
+    assert dup_create.json()["error"]["code"] == "SOURCE_EXTERNAL_ID_EXISTS"
+
+    second = client.post(
+        "/sources",
+        json={"platform": "douyin", "externalId": "other_ext"},
+    ).json()
+
+    # Duplicate on patch
+    dup_patch = client.patch(
+        f"/sources/{second['id']}",
+        json={"externalId": "UNIQUE_EXT"},
+    )
+    assert dup_patch.status_code == 409
+    assert dup_patch.json()["error"]["code"] == "SOURCE_EXTERNAL_ID_EXISTS"
+
+
+def test_create_and_patch_source_with_missing_system_id_returns_404(
+    client: TestClient,
+):
+    missing_system_id = str(uuid4())
+
+    create_res = client.post(
+        "/sources",
+        json={
+            "systemId": missing_system_id,
+            "platform": "tiktok",
+            "externalId": "creator_missing_sys",
+        },
+    )
+    assert create_res.status_code == 404
+    assert create_res.json()["error"]["code"] == "SYSTEM_NOT_FOUND"
+
+    created = client.post(
+        "/sources",
+        json={"platform": "tiktok", "externalId": "creator_ok"},
+    ).json()
+
+    patch_res = client.patch(
+        f"/sources/{created['id']}",
+        json={"systemId": missing_system_id},
+    )
+    assert patch_res.status_code == 404
+    assert patch_res.json()["error"]["code"] == "SYSTEM_NOT_FOUND"
+
+
+def test_delete_sources_succeeds_and_returns_404_when_none_found(client: TestClient):
+    created = client.post(
+        "/sources",
+        json={"platform": "facebook", "externalId": "fb_del_1"},
+    ).json()
+
+    delete_res = client.request("DELETE", "/sources", json={"ids": [created["id"]]})
+    assert delete_res.status_code == 204
+
+    get_after = client.get(f"/sources/{created['id']}")
+    assert get_after.status_code == 404
+
+    delete_again = client.request("DELETE", "/sources", json={"ids": [created["id"]]})
+    assert delete_again.status_code == 404
+    assert delete_again.json()["error"]["code"] == "NO_SOURCES_FOUND"
+
+    empty_delete = client.request("DELETE", "/sources", json={"ids": []})
+    assert empty_delete.status_code == 422

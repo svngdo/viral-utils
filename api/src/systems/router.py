@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
-from src.core.database import DB
+from src.core.database import DB, is_unique_violation
 from src.core.schemas import BulkDeleteRequest, Page, SelectOption
 from src.core.sorting import parse_sorting
 from src.systems import repository as systems_repo
@@ -31,7 +31,7 @@ async def list_systems(
     limit: Annotated[int, Query(ge=1, le=100)],
     offset: Annotated[int, Query(ge=0)],
 ) -> Page[System]:
-    parsed_sorting = parse_sorting(sorting, systems_repo.SORTABLE_COLUMNS)
+    parsed_sorting = parse_sorting(sorting, systems_repo.SORT_COLUMNS)
     systems = await systems_repo.list_systems(
         db,
         search=search,
@@ -58,7 +58,7 @@ async def create_system(
     try:
         return await systems_repo.create_system(db, request)
     except IntegrityError as exc:
-        if "UNIQUE constraint failed" in str(exc.orig):
+        if is_unique_violation(exc):
             raise SystemNameExistsError() from None
         raise
 
@@ -85,7 +85,7 @@ async def update_system(
     try:
         updated = await systems_repo.update_system(db, system_id, request)
     except IntegrityError as exc:
-        if "UNIQUE constraint failed" in str(exc.orig):
+        if is_unique_violation(exc):
             raise SystemNameExistsError() from None
         raise
 

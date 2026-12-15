@@ -5,6 +5,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort, SelectOption
+from src.core.sorting import build_order_by
 from src.core.text import normalize_text
 from src.systems.schemas import (
     System,
@@ -12,18 +13,11 @@ from src.systems.schemas import (
     SystemUpdateRequest,
 )
 
-SORTABLE_COLUMNS: frozenset[str] = frozenset(
-    {
-        "name",
-        "description",
-        "created_at",
-        "updated_at",
-    }
-)
-
-_SORT_COLUMN_MAP = {
+SORT_COLUMNS: dict[str, str] = {
     "name": "name_sort",
     "description": "description_sort",
+    "created_at": "created_at",
+    "updated_at": "updated_at",
 }
 
 
@@ -47,15 +41,7 @@ async def list_systems(
     limit: int,
     offset: int,
 ) -> list[System]:
-    if sorting:
-        order_clauses = [
-            f"{_SORT_COLUMN_MAP.get(order.id, order.id)} {'DESC' if order.desc else 'ASC'} NULLS LAST"
-            for order in sorting
-        ]
-    else:
-        order_clauses = ["updated_at DESC"]
-    order_clauses.append("id ASC")
-    order_by = ", ".join(order_clauses)
+    order_by = build_order_by(sorting, SORT_COLUMNS, default="updated_at DESC")
 
     search_text = normalize_text([search])
     where_clause = "WHERE search_text LIKE :search" if search_text else ""
@@ -70,7 +56,7 @@ async def list_systems(
                 updated_at
             FROM systems
             {where_clause}
-            ORDER BY {order_by}
+            ORDER BY {order_by}, id ASC
             LIMIT :limit
             OFFSET :offset
          """),

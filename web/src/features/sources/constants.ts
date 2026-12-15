@@ -1,4 +1,4 @@
-import type { SourceFormErrors, SourceFormValues } from "@/features/sources/schemas";
+import type { SourceFormValues } from "@/features/sources/schemas";
 
 export const PLATFORMS = ["douyin", "facebook", "youtube", "tiktok"] as const;
 
@@ -18,8 +18,4 @@ export const DEFAULT_SOURCE_FORM_VALUES: SourceFormValues = {
   topic: "",
   niche: "",
   note: "",
-};
-
-export const DEFAULT_SOURCE_FORM_ERRORS: SourceFormErrors = {
-  ...DEFAULT_SOURCE_FORM_VALUES,
 };

@@ -5,6 +5,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort
+from src.core.sorting import build_order_by
 from src.core.text import normalize_text
 from src.sources.schemas import Source, SourceRequest, SourceUpdateRequest
 from src.systems.exceptions import SystemNotFoundError
@@ -90,24 +91,18 @@ _SOURCE_SELECT_COLUMNS = """
     sources.updated_at
 """
 
-SORTABLE_COLUMNS: frozenset[str] = frozenset(
-    {
-        "system_name",
-        "platform",
-        "external_id",
-        "name_original",
-        "name_translated",
-        "topic",
-        "niche",
-        "note",
-        "last_fetched",
-        "created_at",
-        "updated_at",
-    }
-)
-
-_SORT_COLUMN_MAP = {
+SORT_COLUMNS: dict[str, str] = {
     "system_name": "systems.name_sort",
+    "platform": "sources.platform",
+    "external_id": "sources.external_id",
+    "name_original": "sources.name_original",
+    "name_translated": "sources.name_translated",
+    "topic": "sources.topic",
+    "niche": "sources.niche",
+    "note": "sources.note",
+    "last_fetched": "sources.last_fetched",
+    "created_at": "sources.created_at",
+    "updated_at": "sources.updated_at",
 }
 
 
@@ -119,15 +114,7 @@ async def list_sources(
     offset: int,
 ) -> list[Source]:
     search_text = normalize_text([search])
-    if sorting:
-        order_clauses = [
-            f"{_SORT_COLUMN_MAP.get(order.id, f'sources.{order.id}')} {'DESC' if order.desc else 'ASC'} NULLS LAST"
-            for order in sorting
-        ]
-    else:
-        order_clauses = ["sources.updated_at DESC"]
-    order_clauses.append("sources.id ASC")
-    order_by = ", ".join(order_clauses)
+    order_by = build_order_by(sorting, SORT_COLUMNS, default="sources.updated_at DESC")
 
     where_clause = (
         "WHERE (sources.search_text LIKE :search OR systems.name_sort LIKE :search)"
@@ -141,7 +128,7 @@ async def list_sources(
             FROM sources
             LEFT JOIN systems ON sources.system_id = systems.id
             {where_clause}
-            ORDER BY {order_by}
+            ORDER BY {order_by}, sources.id ASC
             LIMIT :limit
             OFFSET :offset
         """),

@@ -1,6 +1,6 @@
 import type { PaginationState, SortingState } from "@/components/data-table/types";
 import type { System, SystemFormData } from "@/features/systems/schemas";
-import { api } from "@/lib/api";
+import { api, buildListParams } from "@/lib/api";
 import type { Page, SelectOption } from "@/lib/types";
 
 export async function getSystems(params: {
@@ -9,14 +9,7 @@ export async function getSystems(params: {
   search: string;
 }): Promise<Page<System>> {
   return await api<Page<System>>("/systems", {
-    params: {
-      search: params.search,
-      sorting: params.sorting
-        .map(({ id, desc }) => `${id}${desc ? " desc" : ""}`)
-        .join(","),
-      limit: params.pagination.pageSize,
-      offset: params.pagination.pageIndex * params.pagination.pageSize,
-    },
+    params: buildListParams(params),
   });
 }
 

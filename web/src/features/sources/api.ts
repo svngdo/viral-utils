@@ -1,6 +1,6 @@
 import type { PaginationState, SortingState } from "@/components/data-table/types";
 import type { Source, SourceFormData } from "@/features/sources/schemas";
-import { api } from "@/lib/api";
+import { api, buildListParams } from "@/lib/api";
 import type { Page } from "@/lib/types";
 
 export async function getSources({
@@ -14,12 +14,7 @@ export async function getSources({
 }) {
   return await api<Page<Source>>("/sources", {
     method: "GET",
-    params: {
-      search,
-      sorting: sorting.map(({ id, desc }) => `${id}${desc ? " desc" : ""}`).join(","),
-      limit: pagination.pageSize,
-      offset: pagination.pageIndex * pagination.pageSize,
-    },
+    params: buildListParams({ pagination, sorting, search }),
   });
 }
 
