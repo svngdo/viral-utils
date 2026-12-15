@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
-from src.core.database import DB
+from src.core.database import DB, is_unique_violation
 from src.core.schemas import BulkDeleteRequest, Page
 from src.core.sorting import parse_sorting
 from src.sources import repository as sources_repo
@@ -49,7 +49,7 @@ async def create_source(
     try:
         return await sources_repo.create_source(db, request)
     except IntegrityError as exc:
-        if "UNIQUE constraint failed" in str(exc.orig):
+        if is_unique_violation(exc):
             raise SourceExternalIdExistsError() from None
         raise
 
@@ -76,7 +76,7 @@ async def update_source(
     try:
         updated = await sources_repo.update_source(db, source_id, request)
     except IntegrityError as exc:
-        if "UNIQUE constraint failed" in str(exc.orig):
+        if is_unique_violation(exc):
             raise SourceExternalIdExistsError() from None
         raise
 

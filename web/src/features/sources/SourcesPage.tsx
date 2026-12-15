@@ -18,12 +18,15 @@ import {
   useSourceDialogs,
 } from "@/features/sources/components/SourceDialogs";
 import { SourcesToolbar } from "@/features/sources/components/SourcesToolbar";
-import { useSourcesQuery } from "@/features/sources/hooks";
+import { useInvalidateSources, useSourcesQuery } from "@/features/sources/hooks";
 import type { Source } from "@/features/sources/schemas";
 
+const DEFAULT_SORTING = [{ id: "updatedAt", desc: true }];
+
 export function SourcesPage() {
-  const tableState = useTableState();
-  const { data, isPending, error } = useSourcesQuery(tableState);
+  const tableState = useTableState({ defaultSorting: DEFAULT_SORTING });
+  const { data, isPending, isFetching, error } = useSourcesQuery(tableState);
+  const invalidateSources = useInvalidateSources();
   const dialogs = useSourceDialogs();
 
   const table = useTable<Source, SourceMeta>({
@@ -36,6 +39,11 @@ export function SourcesPage() {
     },
     ...tableState,
   });
+
+  function handleReload() {
+    table.reset();
+    invalidateSources();
+  }
 
   function handleDeleted(deletedCount: number) {
     table.clearRowSelection();
@@ -67,6 +75,8 @@ export function SourcesPage() {
               onSearchChange={table.setSearch}
               selectedCount={table.selectedIds.length}
               onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
+              onReload={handleReload}
+              isReloading={isFetching}
             />
 
             <DataTable

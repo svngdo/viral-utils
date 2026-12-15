@@ -5,6 +5,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort
+from src.core.sorting import build_order_by
 from src.core.text import normalize_text
 from src.sources.schemas import Source, SourceRequest, SourceUpdateRequest
 from src.systems.exceptions import SystemNotFoundError
@@ -119,15 +120,14 @@ async def list_sources(
     offset: int,
 ) -> list[Source]:
     search_text = normalize_text([search])
-    if sorting:
-        order_clauses = [
-            f"{_SORT_COLUMN_MAP.get(order.id, f'sources.{order.id}')} {'DESC' if order.desc else 'ASC'} NULLS LAST"
-            for order in sorting
-        ]
-    else:
-        order_clauses = ["sources.updated_at DESC"]
-    order_clauses.append("sources.id ASC")
-    order_by = ", ".join(order_clauses)
+    order_by = build_order_by(
+        sorting,
+        allowed_columns=SORTABLE_COLUMNS,
+        default_order="sources.updated_at DESC",
+        tie_breaker="sources.id ASC",
+        column_map=_SORT_COLUMN_MAP,
+        table_prefix="sources.",
+    )
 
     where_clause = (
         "WHERE (sources.search_text LIKE :search OR systems.name_sort LIKE :search)"

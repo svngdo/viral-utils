@@ -5,6 +5,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort, SelectOption
+from src.core.sorting import build_order_by
 from src.core.text import normalize_text
 from src.systems.schemas import (
     System,
@@ -47,15 +48,13 @@ async def list_systems(
     limit: int,
     offset: int,
 ) -> list[System]:
-    if sorting:
-        order_clauses = [
-            f"{_SORT_COLUMN_MAP.get(order.id, order.id)} {'DESC' if order.desc else 'ASC'} NULLS LAST"
-            for order in sorting
-        ]
-    else:
-        order_clauses = ["updated_at DESC"]
-    order_clauses.append("id ASC")
-    order_by = ", ".join(order_clauses)
+    order_by = build_order_by(
+        sorting,
+        allowed_columns=SORTABLE_COLUMNS,
+        default_order="updated_at DESC",
+        tie_breaker="id ASC",
+        column_map=_SORT_COLUMN_MAP,
+    )
 
     search_text = normalize_text([search])
     where_clause = "WHERE search_text LIKE :search" if search_text else ""
