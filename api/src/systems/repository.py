@@ -41,11 +41,7 @@ async def list_systems(
     limit: int,
     offset: int,
 ) -> list[System]:
-    order_by = build_order_by(
-        sorting,
-        SORT_COLUMNS,
-        default="updated_at DESC",
-    )
+    order_by = build_order_by(sorting, SORT_COLUMNS, default="updated_at DESC")
 
     search_text = normalize_text([search])
     where_clause = "WHERE search_text LIKE :search" if search_text else ""
@@ -60,7 +56,7 @@ async def list_systems(
                 updated_at
             FROM systems
             {where_clause}
-            ORDER BY {order_by}
+            ORDER BY {order_by}, id ASC
             LIMIT :limit
             OFFSET :offset
          """),

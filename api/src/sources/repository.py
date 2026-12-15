@@ -114,12 +114,7 @@ async def list_sources(
     offset: int,
 ) -> list[Source]:
     search_text = normalize_text([search])
-    order_by = build_order_by(
-        sorting,
-        SORT_COLUMNS,
-        default="sources.updated_at DESC",
-        id_column="sources.id",
-    )
+    order_by = build_order_by(sorting, SORT_COLUMNS, default="sources.updated_at DESC")
 
     where_clause = (
         "WHERE (sources.search_text LIKE :search OR systems.name_sort LIKE :search)"
@@ -133,7 +128,7 @@ async def list_sources(
             FROM sources
             LEFT JOIN systems ON sources.system_id = systems.id
             {where_clause}
-            ORDER BY {order_by}
+            ORDER BY {order_by}, sources.id ASC
             LIMIT :limit
             OFFSET :offset
         """),

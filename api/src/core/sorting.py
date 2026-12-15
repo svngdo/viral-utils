@@ -39,17 +39,15 @@ def build_order_by(
     sorting: list[ColumnSort],
     sort_columns: Mapping[str, str],
     default: str,
-    id_column: str = "id",
 ) -> str:
-    if sorting:
-        clauses: list[str] = []
-        for order in sorting:
-            if order.id not in sort_columns:
-                raise InvalidSortingColumnError(column=order.id)
-            direction = "DESC" if order.desc else "ASC"
-            clauses.append(f"{sort_columns[order.id]} {direction} NULLS LAST")
-    else:
-        clauses = [default]
+    if not sorting:
+        return default
 
-    clauses.append(f"{id_column} ASC")
+    clauses: list[str] = []
+    for order in sorting:
+        if order.id not in sort_columns:
+            raise InvalidSortingColumnError(column=order.id)
+        direction = "DESC" if order.desc else "ASC"
+        clauses.append(f"{sort_columns[order.id]} {direction} NULLS LAST")
+
     return ", ".join(clauses)

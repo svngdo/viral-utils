@@ -58,13 +58,8 @@ def test_parse_sorting_rejects_disallowed_column(sorting: str):
 
 def test_build_order_by_uses_default_when_sorting_is_empty():
     assert (
-        build_order_by(
-            [],
-            SORT_COLUMNS,
-            default="sources.updated_at DESC",
-            id_column="sources.id",
-        )
-        == "sources.updated_at DESC, sources.id ASC"
+        build_order_by([], SORT_COLUMNS, default="sources.updated_at DESC")
+        == "sources.updated_at DESC"
     )
 
 
@@ -76,12 +71,9 @@ def test_build_order_by_maps_columns_and_rejects_unknown():
         ],
         SORT_COLUMNS,
         default="sources.updated_at DESC",
-        id_column="sources.id",
     )
     assert clause == (
-        "systems.name_sort DESC NULLS LAST, "
-        "sources.updated_at ASC NULLS LAST, "
-        "sources.id ASC"
+        "systems.name_sort DESC NULLS LAST, sources.updated_at ASC NULLS LAST"
     )
 
     with pytest.raises(InvalidSortingColumnError):
