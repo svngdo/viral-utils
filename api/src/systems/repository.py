@@ -13,18 +13,11 @@ from src.systems.schemas import (
     SystemUpdateRequest,
 )
 
-SORTABLE_COLUMNS: frozenset[str] = frozenset(
-    {
-        "name",
-        "description",
-        "created_at",
-        "updated_at",
-    }
-)
-
-_SORT_COLUMN_MAP = {
+SORT_COLUMNS: dict[str, str] = {
     "name": "name_sort",
     "description": "description_sort",
+    "created_at": "created_at",
+    "updated_at": "updated_at",
 }
 
 
@@ -50,10 +43,8 @@ async def list_systems(
 ) -> list[System]:
     order_by = build_order_by(
         sorting,
-        allowed_columns=SORTABLE_COLUMNS,
-        default_order="updated_at DESC",
-        tie_breaker="id ASC",
-        column_map=_SORT_COLUMN_MAP,
+        SORT_COLUMNS,
+        default="updated_at DESC",
     )
 
     search_text = normalize_text([search])

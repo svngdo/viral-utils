@@ -31,7 +31,7 @@ async def list_systems(
     limit: Annotated[int, Query(ge=1, le=100)],
     offset: Annotated[int, Query(ge=0)],
 ) -> Page[System]:
-    parsed_sorting = parse_sorting(sorting, systems_repo.SORTABLE_COLUMNS)
+    parsed_sorting = parse_sorting(sorting, systems_repo.SORT_COLUMNS)
     systems = await systems_repo.list_systems(
         db,
         search=search,

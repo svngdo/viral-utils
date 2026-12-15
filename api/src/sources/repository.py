@@ -91,24 +91,18 @@ _SOURCE_SELECT_COLUMNS = """
     sources.updated_at
 """
 
-SORTABLE_COLUMNS: frozenset[str] = frozenset(
-    {
-        "system_name",
-        "platform",
-        "external_id",
-        "name_original",
-        "name_translated",
-        "topic",
-        "niche",
-        "note",
-        "last_fetched",
-        "created_at",
-        "updated_at",
-    }
-)
-
-_SORT_COLUMN_MAP = {
+SORT_COLUMNS: dict[str, str] = {
     "system_name": "systems.name_sort",
+    "platform": "sources.platform",
+    "external_id": "sources.external_id",
+    "name_original": "sources.name_original",
+    "name_translated": "sources.name_translated",
+    "topic": "sources.topic",
+    "niche": "sources.niche",
+    "note": "sources.note",
+    "last_fetched": "sources.last_fetched",
+    "created_at": "sources.created_at",
+    "updated_at": "sources.updated_at",
 }
 
 
@@ -122,11 +116,9 @@ async def list_sources(
     search_text = normalize_text([search])
     order_by = build_order_by(
         sorting,
-        allowed_columns=SORTABLE_COLUMNS,
-        default_order="sources.updated_at DESC",
-        tie_breaker="sources.id ASC",
-        column_map=_SORT_COLUMN_MAP,
-        table_prefix="sources.",
+        SORT_COLUMNS,
+        default="sources.updated_at DESC",
+        id_column="sources.id",
     )
 
     where_clause = (

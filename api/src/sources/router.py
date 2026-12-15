@@ -27,7 +27,7 @@ async def list_sources(
     limit: Annotated[int, Query(ge=1, le=100)],
     offset: Annotated[int, Query(ge=0)],
 ) -> Page[Source]:
-    parsed_sorting = parse_sorting(sorting, sources_repo.SORTABLE_COLUMNS)
+    parsed_sorting = parse_sorting(sorting, sources_repo.SORT_COLUMNS)
     sources = await sources_repo.list_sources(
         db,
         search=search,
