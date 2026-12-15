@@ -22,9 +22,11 @@ if engine.dialect.name == "sqlite":
 
 
 def is_unique_violation(exc: IntegrityError) -> bool:
+    orig = exc.orig
     return (
-        getattr(exc.orig, "sqlite_errorcode", None)
-        == sqlite3.SQLITE_CONSTRAINT_UNIQUE
+        getattr(orig, "sqlite_errorcode", None) == sqlite3.SQLITE_CONSTRAINT_UNIQUE
+        or getattr(orig, "sqlstate", None) == "23505"
+        or getattr(orig, "pgcode", None) == "23505"
     )
 
 
