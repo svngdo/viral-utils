@@ -21,10 +21,8 @@ import { SourcesToolbar } from "@/features/sources/components/SourcesToolbar";
 import { useInvalidateSources, useSourcesQuery } from "@/features/sources/hooks";
 import type { Source } from "@/features/sources/schemas";
 
-const DEFAULT_SORTING = [{ id: "updatedAt", desc: true }];
-
 export function SourcesPage() {
-  const tableState = useTableState({ defaultSorting: DEFAULT_SORTING });
+  const tableState = useTableState();
   const { data, isPending, isFetching, error } = useSourcesQuery(tableState);
   const invalidateSources = useInvalidateSources();
   const dialogs = useSourceDialogs();
