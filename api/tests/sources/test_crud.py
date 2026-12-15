@@ -233,3 +233,26 @@ def test_delete_sources_succeeds_and_returns_404_when_none_found(client: TestCli
 
     empty_delete = client.request("DELETE", "/sources", json={"ids": []})
     assert empty_delete.status_code == 422
+
+
+def test_list_sources_uses_query_param_defaults_and_handles_out_of_range_offset(
+    client: TestClient,
+):
+    client.post(
+        "/sources",
+        json={"platform": "youtube", "externalId": "UC_default_1"},
+    )
+    client.post(
+        "/sources",
+        json={"platform": "tiktok", "externalId": "tt_default_2"},
+    )
+
+    default_res = client.get("/sources")
+    assert default_res.status_code == 200, default_res.text
+    body = default_res.json()
+    assert body["totalItems"] == 2
+    assert len(body["pageItems"]) == 2
+
+    past_end = client.get("/sources", params={"offset": 10})
+    assert past_end.status_code == 200, past_end.text
+    assert past_end.json() == {"pageItems": [], "totalItems": 2}

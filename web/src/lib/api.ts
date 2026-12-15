@@ -1,3 +1,7 @@
+import { ApiError } from "./apiError.ts";
+
+export { ApiError };
+
 type QueryValue = string | number | boolean | undefined;
 
 export function buildListParams({
@@ -28,27 +32,6 @@ type ErrorBody = {
     fields?: Record<string, string>;
   };
 };
-
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code?: string;
-  readonly fields?: Record<string, string>;
-
-  constructor(
-    message: string,
-    options: {
-      status: number;
-      code?: string;
-      fields?: Record<string, string>;
-    },
-  ) {
-    super(message);
-    this.name = "ApiError";
-    this.status = options.status;
-    this.code = options.code;
-    this.fields = options.fields;
-  }
-}
 
 const baseUrl = import.meta.env.VITE_API_URL;
 
