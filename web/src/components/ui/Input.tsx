@@ -6,9 +6,9 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
 };
 
-export function Input({ ref, id, label, error, ...props }: InputProps) {
+export function Input({ ref, id, label, error, className, ...props }: InputProps) {
   const generatedId = useId();
-  const inputId = id ?? props.name ?? generatedId;
+  const inputId = id ?? generatedId;
 
   return (
     <div className="space-y-1.5">
@@ -26,7 +26,10 @@ export function Input({ ref, id, label, error, ...props }: InputProps) {
           error
             ? "border-red-500 focus:border-red-500 focus:ring-red-100"
             : "border-gray-300 focus:border-gray-500 focus:ring-gray-200",
-        ].join(" ")}
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
       />
 
       {error && (

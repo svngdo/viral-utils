@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   PaginationState,
   RowSelectionState,
   SortingState,
 } from "@/components/data-table/types";
-import { useDebounce } from "@/hooks/useDebounce";
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 export function useTableState({
   defaultPagination = {
@@ -24,15 +25,30 @@ export function useTableState({
 
   // Filtering
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce<string>(search);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   // Row Selection
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+
+  useEffect(() => {
+    if (search === debouncedSearch) return;
+
+    const timeout = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPagination((prev) =>
+        prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 },
+      );
+      setRowSelection({});
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(timeout);
+  }, [search, debouncedSearch]);
 
   function reset() {
     setPagination(defaultPagination);
     setSorting(defaultSorting);
     setSearch("");
+    setDebouncedSearch("");
     setRowSelection({});
   }
 

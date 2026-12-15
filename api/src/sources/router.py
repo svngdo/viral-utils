@@ -13,7 +13,7 @@ from src.sources.exceptions import (
     SourceExternalIdExistsError,
     SourceNotFoundError,
 )
-from src.sources.schemas import Source, SourceRequest
+from src.sources.schemas import Source, SourceRequest, SourceUpdateRequest
 
 router = APIRouter(prefix="/sources")
 
@@ -27,7 +27,7 @@ async def list_sources(
     limit: Annotated[int, Query(ge=1, le=100)],
     offset: Annotated[int, Query(ge=0)],
 ) -> Page[Source]:
-    parsed_sorting = parse_sorting(sorting, Source)
+    parsed_sorting = parse_sorting(sorting, sources_repo.SORTABLE_COLUMNS)
     sources = await sources_repo.list_sources(
         db,
         search=search,
@@ -40,7 +40,7 @@ async def list_sources(
     return Page(page_items=sources, total_items=source_count)
 
 
-@router.post("")
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def create_source(
     db: DB,
     *,
@@ -71,7 +71,7 @@ async def update_source(
     db: DB,
     *,
     source_id: UUID,
-    request: SourceRequest,
+    request: SourceUpdateRequest,
 ) -> Source:
     try:
         updated = await sources_repo.update_source(db, source_id, request)

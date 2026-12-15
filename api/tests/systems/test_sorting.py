@@ -11,7 +11,8 @@ def test_systems_name_sorting_handles_vietnamese_d(client: TestClient):
     ]
     for item in items:
         res = client.post("/systems", json=item)
-        assert res.status_code == 200, res.text
+        assert res.status_code == 201, res.text
+        assert "searchText" not in res.json()
 
     desc_res = client.get(
         "/systems",
@@ -115,3 +116,48 @@ def test_systems_default_sorting_is_updated_at_desc(client: TestClient):
         "Third",
         "Second",
     ]
+
+
+def test_systems_sorting_rejects_search_text(client: TestClient):
+    res = client.get(
+        "/systems",
+        params={"search": "", "sorting": "searchText asc", "limit": 10, "offset": 0},
+    )
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "INVALID_SORTING_COLUMN"
+
+
+def test_patch_system_preserves_omitted_fields_and_clears_explicit_null(
+    client: TestClient,
+):
+    created = client.post(
+        "/systems",
+        json={"name": "Original", "description": "Keep me"},
+    )
+    assert created.status_code == 201
+    system_id = created.json()["id"]
+
+    # Partial update: only update name, description stays intact
+    partial = client.patch(
+        f"/systems/{system_id}",
+        json={"name": "Renamed"},
+    )
+    assert partial.status_code == 200, partial.text
+    assert partial.json()["name"] == "Renamed"
+    assert partial.json()["description"] == "Keep me"
+
+    # Explicit null clears description
+    cleared = client.patch(
+        f"/systems/{system_id}",
+        json={"description": None},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["name"] == "Renamed"
+    assert cleared.json()["description"] is None
+
+    # Explicit null for name is rejected
+    invalid = client.patch(
+        f"/systems/{system_id}",
+        json={"name": None},
+    )
+    assert invalid.status_code == 422

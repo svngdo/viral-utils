@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import UUID4, StringConstraints, computed_field
+from pydantic import UUID4, StringConstraints, computed_field, field_validator
 
 from src.core.schemas import BaseSchema
 
@@ -38,7 +38,6 @@ class Source(BaseSchema):
     topic: str | None
     niche: str | None
     note: str | None
-    search_text: str | None
     last_fetched: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -58,3 +57,21 @@ class SourceRequest(BaseSchema):
     topic: str | None = None
     niche: str | None = None
     note: str | None = None
+
+
+class SourceUpdateRequest(BaseSchema):
+    system_id: UUID4 | None = None
+    platform: Platform | None = None
+    external_id: ExternalId | None = None
+    name_original: str | None = None
+    name_translated: str | None = None
+    topic: str | None = None
+    niche: str | None = None
+    note: str | None = None
+
+    @field_validator("platform", "external_id")
+    @classmethod
+    def reject_none(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value

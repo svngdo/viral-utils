@@ -6,11 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from src.core.schemas import ColumnSort
 from src.core.text import normalize_text
-from src.sources.schemas import Source, SourceRequest
+from src.sources.schemas import Source, SourceRequest, SourceUpdateRequest
 from src.systems.exceptions import SystemNotFoundError
 from src.systems.repository import get_system_by_id
 
-_SOURCE_COLUMNS = """
+_SOURCE_INSERT_COLUMNS = """
     id,
     system_id,
     platform,
@@ -21,6 +21,21 @@ _SOURCE_COLUMNS = """
     niche,
     note,
     search_text,
+    last_fetched,
+    created_at,
+    updated_at
+"""
+
+_SOURCE_RETURNING_COLUMNS = """
+    id,
+    system_id,
+    platform,
+    external_id,
+    name_original,
+    name_translated,
+    topic,
+    niche,
+    note,
     last_fetched,
     created_at,
     updated_at
@@ -70,11 +85,26 @@ _SOURCE_SELECT_COLUMNS = """
     sources.topic,
     sources.niche,
     sources.note,
-    sources.search_text,
     sources.last_fetched,
     sources.created_at,
     sources.updated_at
 """
+
+SORTABLE_COLUMNS: frozenset[str] = frozenset(
+    {
+        "system_name",
+        "platform",
+        "external_id",
+        "name_original",
+        "name_translated",
+        "topic",
+        "niche",
+        "note",
+        "last_fetched",
+        "created_at",
+        "updated_at",
+    }
+)
 
 _SORT_COLUMN_MAP = {
     "system_name": "systems.name_sort",
@@ -139,7 +169,7 @@ async def create_source(
     result = await db.execute(
         text(f"""
             INSERT INTO sources (
-                {_SOURCE_COLUMNS}
+                {_SOURCE_INSERT_COLUMNS}
             )
             VALUES (
                 :id,
@@ -156,7 +186,7 @@ async def create_source(
                 :created_at,
                 :updated_at
             )
-            RETURNING {_SOURCE_COLUMNS}
+            RETURNING {_SOURCE_RETURNING_COLUMNS}
         """),
         {
             "id": source_id,
@@ -207,7 +237,7 @@ async def get_source_count(db: AsyncConnection, search: str) -> int:
         return result.scalar_one()
 
     result = await db.execute(
-        text(f"""
+        text("""
             SELECT COUNT(*)
             FROM sources
             LEFT JOIN systems ON sources.system_id = systems.id
@@ -222,15 +252,31 @@ async def get_source_count(db: AsyncConnection, search: str) -> int:
 async def update_source(
     db: AsyncConnection,
     source_id: UUID,
-    data: SourceRequest,
+    data: SourceUpdateRequest,
 ) -> Source | None:
     existing = await get_source_by_id(db, source_id)
     if existing is None:
         return None
 
+    updates = data.model_dump(exclude_unset=True)
+    merged = SourceRequest(
+        system_id=updates.get("system_id", existing.system_id),
+        platform=updates.get("platform", existing.platform),
+        external_id=updates.get("external_id", existing.external_id),
+        name_original=updates.get("name_original", existing.name_original),
+        name_translated=updates.get("name_translated", existing.name_translated),
+        topic=updates.get("topic", existing.topic),
+        niche=updates.get("niche", existing.niche),
+        note=updates.get("note", existing.note),
+    )
+
     source_id_str = str(source_id)
-    system_name = await _resolve_system_name(db, data.system_id)
-    search_text = _build_source_search_text(source_id_str, data)
+    system_name = (
+        await _resolve_system_name(db, merged.system_id)
+        if "system_id" in updates
+        else existing.system_name
+    )
+    search_text = _build_source_search_text(source_id_str, merged)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -249,18 +295,18 @@ async def update_source(
                 updated_at = :updated_at
             WHERE
                 id = :id
-            RETURNING {_SOURCE_COLUMNS}
+            RETURNING {_SOURCE_RETURNING_COLUMNS}
         """),
         {
             "id": source_id_str,
-            "system_id": str(data.system_id) if data.system_id else None,
-            "platform": data.platform,
-            "external_id": data.external_id,
-            "name_original": data.name_original,
-            "name_translated": data.name_translated,
-            "topic": data.topic,
-            "niche": data.niche,
-            "note": data.note,
+            "system_id": str(merged.system_id) if merged.system_id else None,
+            "platform": merged.platform,
+            "external_id": merged.external_id,
+            "name_original": merged.name_original,
+            "name_translated": merged.name_translated,
+            "topic": merged.topic,
+            "niche": merged.niche,
+            "note": merged.note,
             "search_text": search_text,
             "updated_at": now,
         },

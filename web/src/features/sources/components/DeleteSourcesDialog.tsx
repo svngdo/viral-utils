@@ -45,8 +45,14 @@ export function DeleteSourcesDialog({
         {/* Content */}
         <DialogContent>
           <div className="space-y-4">
-            <p>Do you want to delete</p>
-            <p>{idsToDelete.join("\n")}</p>
+            <p>
+              Delete {idsToDelete.length}{" "}
+              {idsToDelete.length === 1 ? "source" : "sources"}?
+            </p>
+            <p className="text-sm text-red-600">
+              Warning: this will also permanently delete all videos assigned to{" "}
+              {idsToDelete.length === 1 ? "this source" : "these sources"}.
+            </p>
             {isPending && <Spinner label="Deleting sources..." />}
             {error && <ErrorText message={error.message} />}
           </div>

@@ -14,7 +14,7 @@ def test_sources_sorting_by_system_name(client: TestClient):
     ]
     for src in sources:
         res = client.post("/sources", json=src)
-        assert res.status_code == 200, res.text
+        assert res.status_code == 201, res.text
 
     asc_res = client.get(
         "/sources",
@@ -50,7 +50,7 @@ def test_sources_default_sorting_is_updated_at_desc(client: TestClient):
         res = client.post(
             "/sources", json={"platform": "douyin", "externalId": external_id}
         )
-        assert res.status_code == 200, res.text
+        assert res.status_code == 201, res.text
 
     res = client.get(
         "/sources",
@@ -62,3 +62,12 @@ def test_sources_default_sorting_is_updated_at_desc(client: TestClient):
         "second",
         "first",
     ]
+
+
+def test_sources_sorting_rejects_search_text(client: TestClient):
+    res = client.get(
+        "/sources",
+        params={"search": "", "sorting": "searchText asc", "limit": 10, "offset": 0},
+    )
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "INVALID_SORTING_COLUMN"

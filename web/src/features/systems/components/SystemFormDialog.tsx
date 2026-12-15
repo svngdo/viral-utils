@@ -17,6 +17,7 @@ import {
   type SystemFormValues,
   systemFormSchema,
 } from "@/features/systems/schemas";
+import { ApiError } from "@/lib/api";
 import { toFieldErrors } from "@/lib/zod";
 
 // Shared modal form used by both CreateDialog and EditDialog.
@@ -46,7 +47,7 @@ export function SystemFormDialog({
     const { name, value } = e.target;
     if (error) resetError();
     setFormValues((prev) => ({ ...prev, [name]: value }));
-    setFormErrors({});
+    setFormErrors((prev) => ({ ...prev, [name]: undefined }));
   }
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
@@ -62,7 +63,10 @@ export function SystemFormDialog({
     try {
       await onSubmit(result.data);
       onClose();
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.fields) {
+        setFormErrors(err.fields);
+      }
       // Mutation error is displayed via the `error` prop; keep dialog open.
     }
   }
