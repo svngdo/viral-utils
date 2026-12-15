@@ -40,11 +40,18 @@ async def list_systems(
     sorting: list[ColumnSort],
     limit: int,
     offset: int,
-) -> list[System]:
-    order_by = build_order_by(sorting, SORT_COLUMNS, default="updated_at DESC")
+) -> tuple[list[System], int]:
+    order_by = build_order_by(sorting, SORT_COLUMNS, "updated_at DESC")
 
     search_text = normalize_text([search])
-    where_clause = "WHERE search_text LIKE :search" if search_text else ""
+    conditions: list[str] = []
+    params: dict[str, object] = {"limit": limit, "offset": offset}
+
+    if search_text:
+        conditions.append("search_text LIKE :search")
+        params["search"] = f"%{search_text}%"
+
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
     result = await db.execute(
         text(f"""
@@ -53,23 +60,29 @@ async def list_systems(
                 name,
                 description,
                 created_at,
-                updated_at
+                updated_at,
+                COUNT(*) OVER() AS total_items
             FROM systems
             {where_clause}
             ORDER BY {order_by}, id ASC
             LIMIT :limit
             OFFSET :offset
-         """),
-        {
-            "search": f"%{search_text}%",
-            "limit": limit,
-            "offset": offset,
-        },
+        """),
+        params,
     )
 
-    rows = result.mappings().all()
+    rows = [dict(row) for row in result.mappings().all()]
 
-    return [System.model_validate(row) for row in rows]
+    if rows:
+        total_items = rows[0]["total_items"]
+        for row in rows:
+            row.pop("total_items")
+    elif offset > 0:
+        total_items = await get_system_count(db, search)
+    else:
+        total_items = 0
+
+    return [System.model_validate(row) for row in rows], total_items
 
 
 async def list_system_options(db: AsyncConnection) -> list[SelectOption]:
@@ -123,7 +136,7 @@ async def create_system(
                 description,
                 created_at,
                 updated_at
-         """),
+        """),
         {
             "id": system_id,
             "name": data.name,
@@ -154,13 +167,10 @@ async def get_system_by_id(
             FROM systems
             WHERE id = :id
         """),
-        {
-            "id": str(system_id),
-        },
+        {"id": str(system_id)},
     )
 
     row = result.mappings().one_or_none()
-
     return System.model_validate(row) if row else None
 
 
@@ -235,7 +245,6 @@ async def update_system(
     )
 
     row = result.mappings().one_or_none()
-
     return System.model_validate(row) if row else None
 
 
@@ -252,5 +261,4 @@ async def delete_systems(
     """).bindparams(bindparam("ids", expanding=True))
 
     result = await db.execute(stmt, {"ids": [str(i) for i in system_ids]})
-
     return result.rowcount

@@ -7,9 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from src.core.schemas import ColumnSort
 from src.core.sorting import build_order_by
 from src.core.text import normalize_text
-from src.sources.schemas import Source, SourceRequest, SourceUpdateRequest
-from src.systems.exceptions import SystemNotFoundError
-from src.systems.repository import get_system_by_id
+from src.sources.schemas import Source, SourceRequest
 
 _SOURCE_INSERT_COLUMNS = """
     id,
@@ -42,39 +40,6 @@ _SOURCE_RETURNING_COLUMNS = """
     updated_at
 """
 
-
-def _build_source_search_text(
-    source_id: str,
-    data: SourceRequest,
-) -> str:
-    return normalize_text(
-        [
-            source_id,
-            data.platform,
-            data.external_id,
-            data.name_original,
-            data.name_translated,
-            data.topic,
-            data.niche,
-            data.note,
-        ]
-    )
-
-
-async def _resolve_system_name(
-    db: AsyncConnection,
-    system_id: UUID | None,
-) -> str | None:
-    if system_id is None:
-        return None
-
-    system = await get_system_by_id(db, system_id)
-    if system is None:
-        raise SystemNotFoundError()
-
-    return system.name
-
-
 _SOURCE_SELECT_COLUMNS = """
     sources.id,
     sources.system_id,
@@ -106,25 +71,50 @@ SORT_COLUMNS: dict[str, str] = {
 }
 
 
+def _build_source_search_text(
+    source_id: str,
+    data: SourceRequest,
+) -> str:
+    return normalize_text(
+        [
+            source_id,
+            data.platform,
+            data.external_id,
+            data.name_original,
+            data.name_translated,
+            data.topic,
+            data.niche,
+            data.note,
+        ]
+    )
+
+
 async def list_sources(
     db: AsyncConnection,
     search: str,
     sorting: list[ColumnSort],
     limit: int,
     offset: int,
-) -> list[Source]:
-    search_text = normalize_text([search])
-    order_by = build_order_by(sorting, SORT_COLUMNS, default="sources.updated_at DESC")
+) -> tuple[list[Source], int]:
+    order_by = build_order_by(sorting, SORT_COLUMNS, "sources.updated_at DESC")
 
-    where_clause = (
-        "WHERE (sources.search_text LIKE :search OR systems.name_sort LIKE :search)"
-        if search_text
-        else ""
-    )
+    search_text = normalize_text([search])
+    conditions: list[str] = []
+    params: dict[str, object] = {"limit": limit, "offset": offset}
+
+    if search_text:
+        conditions.append(
+            "(sources.search_text LIKE :search OR systems.name_sort LIKE :search)"
+        )
+        params["search"] = f"%{search_text}%"
+
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
     result = await db.execute(
         text(f"""
-            SELECT {_SOURCE_SELECT_COLUMNS}
+            SELECT
+                {_SOURCE_SELECT_COLUMNS},
+                COUNT(*) OVER() AS total_items
             FROM sources
             LEFT JOIN systems ON sources.system_id = systems.id
             {where_clause}
@@ -132,24 +122,30 @@ async def list_sources(
             LIMIT :limit
             OFFSET :offset
         """),
-        {
-            "search": f"%{search_text}%",
-            "limit": limit,
-            "offset": offset,
-        },
+        params,
     )
 
-    rows = result.mappings().all()
+    rows = [dict(row) for row in result.mappings().all()]
 
-    return [Source.model_validate(row) for row in rows]
+    if rows:
+        total_items = rows[0]["total_items"]
+        for row in rows:
+            row.pop("total_items")
+    elif offset > 0:
+        total_items = await get_source_count(db, search)
+    else:
+        total_items = 0
+
+    return [Source.model_validate(row) for row in rows], total_items
 
 
 async def create_source(
     db: AsyncConnection,
     data: SourceRequest,
+    *,
+    system_name: str | None = None,
 ) -> Source:
     source_id = str(uuid4())
-    system_name = await _resolve_system_name(db, data.system_id)
     search_text = _build_source_search_text(source_id, data)
     now = datetime.now(UTC).isoformat()
 
@@ -207,13 +203,10 @@ async def get_source_by_id(
             LEFT JOIN systems ON sources.system_id = systems.id
             WHERE sources.id = :id
         """),
-        {
-            "id": str(source_id),
-        },
+        {"id": str(source_id)},
     )
 
     row = result.mappings().one_or_none()
-
     return Source.model_validate(row) if row else None
 
 
@@ -239,31 +232,12 @@ async def get_source_count(db: AsyncConnection, search: str) -> int:
 async def update_source(
     db: AsyncConnection,
     source_id: UUID,
-    data: SourceUpdateRequest,
+    data: SourceRequest,
+    *,
+    system_name: str | None = None,
 ) -> Source | None:
-    existing = await get_source_by_id(db, source_id)
-    if existing is None:
-        return None
-
-    updates = data.model_dump(exclude_unset=True)
-    merged = SourceRequest(
-        system_id=updates.get("system_id", existing.system_id),
-        platform=updates.get("platform", existing.platform),
-        external_id=updates.get("external_id", existing.external_id),
-        name_original=updates.get("name_original", existing.name_original),
-        name_translated=updates.get("name_translated", existing.name_translated),
-        topic=updates.get("topic", existing.topic),
-        niche=updates.get("niche", existing.niche),
-        note=updates.get("note", existing.note),
-    )
-
     source_id_str = str(source_id)
-    system_name = (
-        await _resolve_system_name(db, merged.system_id)
-        if "system_id" in updates
-        else existing.system_name
-    )
-    search_text = _build_source_search_text(source_id_str, merged)
+    search_text = _build_source_search_text(source_id_str, data)
     now = datetime.now(UTC).isoformat()
 
     result = await db.execute(
@@ -286,14 +260,14 @@ async def update_source(
         """),
         {
             "id": source_id_str,
-            "system_id": str(merged.system_id) if merged.system_id else None,
-            "platform": merged.platform,
-            "external_id": merged.external_id,
-            "name_original": merged.name_original,
-            "name_translated": merged.name_translated,
-            "topic": merged.topic,
-            "niche": merged.niche,
-            "note": merged.note,
+            "system_id": str(data.system_id) if data.system_id else None,
+            "platform": data.platform,
+            "external_id": data.external_id,
+            "name_original": data.name_original,
+            "name_translated": data.name_translated,
+            "topic": data.topic,
+            "niche": data.niche,
+            "note": data.note,
             "search_text": search_text,
             "updated_at": now,
         },
@@ -319,5 +293,4 @@ async def delete_sources(
     """).bindparams(bindparam("ids", expanding=True))
 
     result = await db.execute(stmt, {"ids": [str(i) for i in source_ids]})
-
     return result.rowcount

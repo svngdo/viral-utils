@@ -26,20 +26,19 @@ router = APIRouter(prefix="/systems")
 async def list_systems(
     db: DB,
     *,
-    search: str,
-    sorting: Annotated[str, Query()],
-    limit: Annotated[int, Query(ge=1, le=100)],
-    offset: Annotated[int, Query(ge=0)],
+    search: str = "",
+    sorting: Annotated[str, Query()] = "",
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[System]:
     parsed_sorting = parse_sorting(sorting, systems_repo.SORT_COLUMNS)
-    systems = await systems_repo.list_systems(
+    systems, system_count = await systems_repo.list_systems(
         db,
         search=search,
         sorting=parsed_sorting,
         limit=limit,
         offset=offset,
     )
-    system_count = await systems_repo.get_system_count(db, search=search)
 
     return Page(page_items=systems, total_items=system_count)
 

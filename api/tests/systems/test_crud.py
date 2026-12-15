@@ -66,3 +66,20 @@ def test_delete_systems_cascades_sources_and_returns_404_when_none_found(
 
     empty_delete = client.request("DELETE", "/systems", json={"ids": []})
     assert empty_delete.status_code == 422
+
+
+def test_list_systems_uses_query_param_defaults_and_handles_out_of_range_offset(
+    client: TestClient,
+):
+    client.post("/systems", json={"name": "Sys One"})
+    client.post("/systems", json={"name": "Sys Two"})
+
+    default_res = client.get("/systems")
+    assert default_res.status_code == 200, default_res.text
+    body = default_res.json()
+    assert body["totalItems"] == 2
+    assert len(body["pageItems"]) == 2
+
+    past_end = client.get("/systems", params={"offset": 10})
+    assert past_end.status_code == 200, past_end.text
+    assert past_end.json() == {"pageItems": [], "totalItems": 2}

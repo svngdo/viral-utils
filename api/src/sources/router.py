@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from src.core.database import DB, is_unique_violation
 from src.core.schemas import BulkDeleteRequest, Page
 from src.core.sorting import parse_sorting
-from src.sources import repository as sources_repo
+from src.sources import repository as sources_repo, service as sources_service
 from src.sources.exceptions import (
     NoSourcesFoundError,
     SourceExternalIdExistsError,
@@ -22,20 +22,19 @@ router = APIRouter(prefix="/sources")
 async def list_sources(
     db: DB,
     *,
-    search: str,
-    sorting: Annotated[str, Query()],
-    limit: Annotated[int, Query(ge=1, le=100)],
-    offset: Annotated[int, Query(ge=0)],
+    search: str = "",
+    sorting: Annotated[str, Query()] = "",
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[Source]:
     parsed_sorting = parse_sorting(sorting, sources_repo.SORT_COLUMNS)
-    sources = await sources_repo.list_sources(
+    sources, source_count = await sources_service.list_sources(
         db,
         search=search,
         sorting=parsed_sorting,
         limit=limit,
         offset=offset,
     )
-    source_count = await sources_repo.get_source_count(db, search=search)
 
     return Page(page_items=sources, total_items=source_count)
 
@@ -47,7 +46,7 @@ async def create_source(
     request: SourceRequest,
 ) -> Source:
     try:
-        return await sources_repo.create_source(db, request)
+        return await sources_service.create_source(db, request)
     except IntegrityError as exc:
         if is_unique_violation(exc):
             raise SourceExternalIdExistsError() from None
@@ -60,7 +59,7 @@ async def get_source(
     *,
     source_id: Annotated[UUID, Path()],
 ) -> Source:
-    source = await sources_repo.get_source_by_id(db, source_id)
+    source = await sources_service.get_source_by_id(db, source_id)
     if source is None:
         raise SourceNotFoundError()
     return source
@@ -74,7 +73,7 @@ async def update_source(
     request: SourceUpdateRequest,
 ) -> Source:
     try:
-        updated = await sources_repo.update_source(db, source_id, request)
+        updated = await sources_service.update_source(db, source_id, request)
     except IntegrityError as exc:
         if is_unique_violation(exc):
             raise SourceExternalIdExistsError() from None
@@ -92,7 +91,7 @@ async def delete_sources(
     *,
     body: BulkDeleteRequest,
 ) -> Response:
-    deleted_count = await sources_repo.delete_sources(db, body.ids)
+    deleted_count = await sources_service.delete_sources(db, body.ids)
 
     if deleted_count == 0:
         raise NoSourcesFoundError()
