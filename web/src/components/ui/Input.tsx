@@ -32,11 +32,7 @@ export function Input({ ref, id, label, error, className, ...props }: InputProps
           .join(" ")}
       />
 
-      {error && (
-        <p id={`${inputId}-error`} className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
+      {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   );
 }
