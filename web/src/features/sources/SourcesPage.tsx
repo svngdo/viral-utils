@@ -58,11 +58,6 @@ export function SourcesPage() {
     ...tableState,
   });
 
-  const willEmptyPage =
-    dialogs.dialog?.type === "delete" &&
-    dialogs.dialog.ids.length >= table.data.length &&
-    table.pageIndex > 0;
-
   function handleReload() {
     table.reset();
     invalidateSources();
@@ -123,7 +118,6 @@ export function SourcesPage() {
 
       <SourceDialogs
         dialog={dialogs.dialog}
-        willEmptyPage={willEmptyPage}
         onClose={dialogs.close}
         onDeleted={handleDeleted}
       />

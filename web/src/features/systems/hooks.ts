@@ -65,17 +65,10 @@ export function useUpdateSystem() {
 }
 
 export function useDeleteSystems() {
-  const queryClient = useQueryClient();
+  const invalidate = useInvalidateSystemsAndSources();
 
   return useMutation({
-    mutationFn: ({ ids }: { ids: string[]; refetch?: boolean }) =>
-      deleteSystems({ ids }),
-    onSuccess: (_data, { refetch = true }) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.systems,
-        refetchType: refetch ? "active" : "none",
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
-    },
+    mutationFn: deleteSystems,
+    onSuccess: invalidate,
   });
 }

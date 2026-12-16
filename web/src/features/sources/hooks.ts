@@ -49,16 +49,10 @@ export function useUpdateSource() {
 }
 
 export function useDeleteSources() {
-  const queryClient = useQueryClient();
+  const invalidateSources = useInvalidateSources();
 
   return useMutation({
-    mutationFn: ({ ids }: { ids: string[]; refetch?: boolean }) =>
-      deleteSources({ ids }),
-    onSuccess: (_data, { refetch = true }) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.sources,
-        refetchType: refetch ? "active" : "none",
-      });
-    },
+    mutationFn: deleteSources,
+    onSuccess: invalidateSources,
   });
 }
