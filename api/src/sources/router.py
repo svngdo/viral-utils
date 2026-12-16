@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Query, Response, status
 from sqlalchemy.exc import IntegrityError
 
-from src.core.database import DB, is_unique_violation
+from src.core.database import DB, is_foreign_key_violation, is_unique_violation
 from src.core.schemas import BulkDeleteRequest, Page
 from src.core.sorting import parse_sorting
 from src.sources import repository as sources_repo, service as sources_service
@@ -14,6 +14,7 @@ from src.sources.exceptions import (
     SourceNotFoundError,
 )
 from src.sources.schemas import Source, SourceRequest, SourceUpdateRequest
+from src.systems.exceptions import SystemNotFoundError
 
 router = APIRouter(prefix="/sources")
 
@@ -50,6 +51,8 @@ async def create_source(
     except IntegrityError as exc:
         if is_unique_violation(exc):
             raise SourceExternalIdExistsError() from None
+        if is_foreign_key_violation(exc):
+            raise SystemNotFoundError() from None
         raise
 
 
@@ -77,6 +80,8 @@ async def update_source(
     except IntegrityError as exc:
         if is_unique_violation(exc):
             raise SourceExternalIdExistsError() from None
+        if is_foreign_key_violation(exc):
+            raise SystemNotFoundError() from None
         raise
 
     if updated is None:

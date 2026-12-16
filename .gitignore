@@ -20,6 +20,12 @@ dist/
 # Logs
 *.log
 
+# Database
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+
 # Editor
 .vscode/*
 !.vscode/settings.json
