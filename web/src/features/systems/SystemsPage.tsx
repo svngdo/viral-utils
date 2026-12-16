@@ -22,10 +22,8 @@ import { SystemsToolbar } from "@/features/systems/components/SystemsToolbar";
 import { useInvalidateSystems, useSystemsQuery } from "@/features/systems/hooks";
 import type { System } from "@/features/systems/schemas";
 
-const DEFAULT_SORTING = [{ id: "updatedAt", desc: true }];
-
 export function SystemsPage() {
-  const tableState = useTableState({ defaultSorting: DEFAULT_SORTING });
+  const tableState = useTableState();
   const { pagination, setPagination, setRowSelection } = tableState;
   const { data, isPending, isFetching, isPlaceholderData, error, refetch } =
     useSystemsQuery(tableState);
