@@ -1,11 +1,8 @@
 import logging
-from collections.abc import Mapping
-from typing import Any
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.core.schemas import ErrorDetail, ErrorResponse
 
@@ -59,41 +56,18 @@ def _error_response(
     )
 
 
-class UnhandledExceptionMiddleware:
-    """Catch unhandled exceptions inside CORSMiddleware so 500 responses include CORS headers."""
-
-    def __init__(self, app: ASGIApp) -> None:
-        self.app = app
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
-            await self.app(scope, receive, send)
-            return
-
-        response_started = False
-
-        async def send_wrapper(message: Message) -> None:
-            nonlocal response_started
-            if message["type"] == "http.response.start":
-                response_started = True
-            await send(message)
-
-        try:
-            await self.app(scope, receive, send_wrapper)
-        except Exception:
-            if response_started:
-                raise
-            logger.exception(
-                "Unhandled exception on %s %s",
-                scope["method"],
-                scope["path"],
-            )
-            response = _error_response(
-                status.HTTP_500_INTERNAL_SERVER_ERROR,
-                "INTERNAL_SERVER_ERROR",
-                "Internal server error",
-            )
-            await response(scope, receive, send)
+async def catch_unhandled_exceptions(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        logger.exception(
+            "Unhandled exception on %s %s", request.method, request.url.path
+        )
+        return _error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "INTERNAL_SERVER_ERROR",
+            "Internal server error",
+        )
 
 
 _VALIDATION_MESSAGES: dict[str, str] = {
@@ -114,24 +88,17 @@ def _format_field_path(loc: tuple[str | int, ...]) -> str:
     return ".".join(str(part) for part in parts)
 
 
-def _format_validation_message(err: Mapping[str, Any]) -> str:
+def _format_validation_message(err: dict) -> str:
     err_type = err["type"]
-    ctx = err.get("ctx") or {}
 
     if err_type == "string_too_short":
-        min_length = ctx.get("min_length")
-        if min_length is None or min_length == 1:
+        min_length = err.get("ctx", {}).get("min_length", 1)
+        if min_length == 1:
             return "This field is required"
         return f"Must be at least {min_length} characters"
 
     if err_type == "value_error":
-        raw_error = ctx.get("error")
-        if raw_error is not None and str(raw_error):
-            return str(raw_error)
-        msg = err.get("msg")
-        if isinstance(msg, str) and msg:
-            return msg.removeprefix("Value error, ")
-        return "Invalid value"
+        return err.get("msg", "").removeprefix("Value error, ") or "Invalid value"
 
     return _VALIDATION_MESSAGES.get(err_type, "Invalid value")
 
