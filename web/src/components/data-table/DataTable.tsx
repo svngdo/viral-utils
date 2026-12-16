@@ -45,9 +45,10 @@ export function DataTable<TData, TMeta>({
             rows.map((row, index) => (
               <tr
                 key={table.getRowId(row, index)}
-                className={["hover:bg-gray-50", onRowDoubleClick && "cursor-pointer"]
-                  .filter(Boolean)
-                  .join(" ")}
+                className={[
+                  "hover:bg-gray-50",
+                  onRowDoubleClick && "cursor-pointer select-none",
+                ].join(" ")}
                 onDoubleClick={() => onRowDoubleClick?.(row)}
               >
                 {columns.map((column) => (

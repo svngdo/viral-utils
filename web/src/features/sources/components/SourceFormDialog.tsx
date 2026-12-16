@@ -20,7 +20,6 @@ import {
 } from "@/features/sources/schemas";
 import { SystemSelect } from "@/features/systems";
 import { ApiError } from "@/lib/api";
-import type { SelectOption } from "@/lib/types";
 import { toFieldErrors } from "@/lib/zod";
 
 // Shared modal form used by both CreateSourceDialog and EditSourceDialog.
@@ -28,7 +27,6 @@ import { toFieldErrors } from "@/lib/zod";
 type SourceFormDialogProps = {
   title: string;
   initialValues: SourceFormValues;
-  fallbackSystemOption?: SelectOption | null;
   isPending: boolean;
   error: Error | null;
   resetError: () => void;
@@ -39,7 +37,6 @@ type SourceFormDialogProps = {
 export function SourceFormDialog({
   title,
   initialValues,
-  fallbackSystemOption,
   isPending,
   error,
   resetError,
@@ -101,7 +98,6 @@ export function SourceFormDialog({
               value={formValues.systemId}
               onChange={(value) => updateField("systemId", value)}
               error={formErrors.systemId}
-              fallbackOption={fallbackSystemOption}
             />
 
             <div className="grid grid-cols-2 gap-3">

@@ -1,26 +1,18 @@
 import { Select } from "@/components/ui/Select";
 import { useSystemOptions } from "@/features/systems/hooks";
-import type { SelectOption } from "@/lib/types";
 
 export function SystemSelect({
   label = "System",
   value,
   onChange,
   error,
-  fallbackOption,
 }: {
   label?: string;
   value: string;
   onChange: (value: string) => void;
   error?: string;
-  fallbackOption?: SelectOption | null;
 }) {
-  const { data, isPending, isError } = useSystemOptions();
-  const fetchedOptions = data ?? [];
-  const options =
-    fallbackOption && !fetchedOptions.some((o) => o.id === fallbackOption.id)
-      ? [fallbackOption, ...fetchedOptions]
-      : fetchedOptions;
+  const { data: options = [], isPending, isError } = useSystemOptions();
 
   return (
     <Select

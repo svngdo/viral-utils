@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   DataTable,
   DataTablePagination,
@@ -24,28 +23,9 @@ import type { Source } from "@/features/sources/schemas";
 
 export function SourcesPage() {
   const tableState = useTableState();
-  const { pagination, setPagination, setRowSelection } = tableState;
-  const { data, isPending, isFetching, isPlaceholderData, error, refetch } =
-    useSourcesQuery(tableState);
+  const { data, isPending, isFetching, error, refetch } = useSourcesQuery(tableState);
   const invalidateSources = useInvalidateSources();
   const dialogs = useSourceDialogs();
-
-  useEffect(() => {
-    if (isPlaceholderData || !data) return;
-    const totalPages = Math.ceil(data.totalItems / pagination.pageSize);
-    const lastPageIndex = Math.max(0, totalPages - 1);
-    if (pagination.pageIndex > lastPageIndex) {
-      setPagination((prev) => ({ ...prev, pageIndex: lastPageIndex }));
-      setRowSelection({});
-    }
-  }, [
-    data,
-    isPlaceholderData,
-    pagination.pageIndex,
-    pagination.pageSize,
-    setPagination,
-    setRowSelection,
-  ]);
 
   const table = useTable<Source, SourceMeta>({
     data: data?.pageItems ?? [],
