@@ -12,11 +12,17 @@ export type DialogState =
 
 type SystemDialogsProps = {
   dialog: DialogState;
+  willEmptyPage?: boolean;
   onClose: () => void;
   onDeleted?: (deletedCount: number) => void;
 };
 
-export function SystemDialogs({ dialog, onClose, onDeleted }: SystemDialogsProps) {
+export function SystemDialogs({
+  dialog,
+  willEmptyPage = false,
+  onClose,
+  onDeleted,
+}: SystemDialogsProps) {
   switch (dialog?.type) {
     case "create":
       return <CreateSystemDialog onClose={onClose} />;
@@ -26,6 +32,7 @@ export function SystemDialogs({ dialog, onClose, onDeleted }: SystemDialogsProps
       return (
         <DeleteSystemsDialog
           idsToDelete={dialog.ids}
+          willEmptyPage={willEmptyPage}
           onClose={onClose}
           onDeleted={onDeleted}
         />

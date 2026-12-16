@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   DataTable,
   DataTablePagination,
@@ -25,9 +26,28 @@ const DEFAULT_SORTING = [{ id: "updatedAt", desc: true }];
 
 export function SystemsPage() {
   const tableState = useTableState({ defaultSorting: DEFAULT_SORTING });
-  const { data, isPending, isFetching, error } = useSystemsQuery(tableState);
+  const { pagination, setPagination, setRowSelection } = tableState;
+  const { data, isPending, isFetching, isPlaceholderData, error, refetch } =
+    useSystemsQuery(tableState);
   const invalidateSystems = useInvalidateSystems();
   const dialogs = useSystemDialogs();
+
+  useEffect(() => {
+    if (isPlaceholderData || !data) return;
+    const totalPages = Math.ceil(data.totalItems / pagination.pageSize);
+    const lastPageIndex = Math.max(0, totalPages - 1);
+    if (pagination.pageIndex > lastPageIndex) {
+      setPagination((prev) => ({ ...prev, pageIndex: lastPageIndex }));
+      setRowSelection({});
+    }
+  }, [
+    data,
+    isPlaceholderData,
+    pagination.pageIndex,
+    pagination.pageSize,
+    setPagination,
+    setRowSelection,
+  ]);
 
   const table = useTable<System, SystemMeta>({
     data: data?.pageItems ?? [],
@@ -39,6 +59,11 @@ export function SystemsPage() {
     },
     ...tableState,
   });
+
+  const willEmptyPage =
+    dialogs.dialog?.type === "delete" &&
+    dialogs.dialog.ids.length >= table.data.length &&
+    table.pageIndex > 0;
 
   function handleReload() {
     table.reset();
@@ -57,28 +82,35 @@ export function SystemsPage() {
       <PageHeader>
         <PageTitle>Systems</PageTitle>
         <PageActions>
-          {!error && (
-            <Button variant="default" onClick={dialogs.openCreate}>
-              Add System
-            </Button>
-          )}
+          <Button variant="default" onClick={dialogs.openCreate}>
+            Add System
+          </Button>
         </PageActions>
       </PageHeader>
 
       <PageContent>
+        <SystemsToolbar
+          search={table.search}
+          onSearchChange={table.setSearch}
+          selectedCount={table.selectedIds.length}
+          onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
+          onReload={handleReload}
+          isReloading={isFetching}
+        />
+
         {error ? (
-          <span>Error: {error.message}</span>
+          <div className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <span>Failed to load systems: {error.message}</span>
+            <Button
+              variant="outline"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              Retry
+            </Button>
+          </div>
         ) : (
           <>
-            <SystemsToolbar
-              search={table.search}
-              onSearchChange={table.setSearch}
-              selectedCount={table.selectedIds.length}
-              onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
-              onReload={handleReload}
-              isReloading={isFetching}
-            />
-
             <DataTable
               table={table}
               columns={columns}
@@ -93,6 +125,7 @@ export function SystemsPage() {
 
       <SystemDialogs
         dialog={dialogs.dialog}
+        willEmptyPage={willEmptyPage}
         onClose={dialogs.close}
         onDeleted={handleDeleted}
       />

@@ -16,14 +16,16 @@ import { queryKeys } from "@/lib/queryKeys";
 
 export function useInvalidateSystems() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.systems });
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.systems });
+  };
 }
 
 function useInvalidateSystemsAndSources() {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.systems });
-    queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.systems });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
   };
 }
 
@@ -63,10 +65,17 @@ export function useUpdateSystem() {
 }
 
 export function useDeleteSystems() {
-  const invalidate = useInvalidateSystemsAndSources();
+  const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: deleteSystems,
-    onSuccess: invalidate,
+    mutationFn: ({ ids }: { ids: string[]; refetch?: boolean }) =>
+      deleteSystems({ ids }),
+    onSuccess: (_data, { refetch = true }) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.systems,
+        refetchType: refetch ? "active" : "none",
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+    },
   });
 }

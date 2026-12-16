@@ -12,12 +12,14 @@ import { useDeleteSources } from "@/features/sources/hooks";
 
 type DeleteDialogProps = {
   idsToDelete: string[];
+  willEmptyPage?: boolean;
   onClose: () => void;
   onDeleted?: (deletedCount: number) => void;
 };
 
 export function DeleteSourcesDialog({
   idsToDelete,
+  willEmptyPage = false,
   onClose,
   onDeleted,
 }: DeleteDialogProps) {
@@ -26,7 +28,7 @@ export function DeleteSourcesDialog({
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
-      await mutateAsync({ ids: idsToDelete });
+      await mutateAsync({ ids: idsToDelete, refetch: !willEmptyPage });
       onDeleted?.(idsToDelete.length);
       onClose();
     } catch {

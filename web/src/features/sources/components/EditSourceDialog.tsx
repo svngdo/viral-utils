@@ -10,6 +10,10 @@ export function EditSourceDialog({
   sourceToEdit: Source;
 }) {
   const { mutateAsync, isPending, error, reset } = useUpdateSource();
+  const fallbackSystemOption =
+    sourceToEdit.systemId && sourceToEdit.systemName
+      ? { id: sourceToEdit.systemId, name: sourceToEdit.systemName }
+      : null;
 
   return (
     <SourceFormDialog
@@ -24,6 +28,7 @@ export function EditSourceDialog({
         niche: sourceToEdit.niche ?? "",
         note: sourceToEdit.note ?? "",
       }}
+      fallbackSystemOption={fallbackSystemOption}
       isPending={isPending}
       error={error}
       resetError={reset}

@@ -12,10 +12,12 @@ export type DialogState =
 
 export function SourceDialogs({
   dialog,
+  willEmptyPage = false,
   onClose,
   onDeleted,
 }: {
   dialog: DialogState;
+  willEmptyPage?: boolean;
   onClose: () => void;
   onDeleted?: (deletedCount: number) => void;
 }) {
@@ -28,6 +30,7 @@ export function SourceDialogs({
       return (
         <DeleteSourcesDialog
           idsToDelete={dialog.ids}
+          willEmptyPage={willEmptyPage}
           onClose={onClose}
           onDeleted={onDeleted}
         />

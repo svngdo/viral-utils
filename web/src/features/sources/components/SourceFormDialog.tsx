@@ -20,6 +20,7 @@ import {
 } from "@/features/sources/schemas";
 import { SystemSelect } from "@/features/systems";
 import { ApiError } from "@/lib/api";
+import type { SelectOption } from "@/lib/types";
 import { toFieldErrors } from "@/lib/zod";
 
 // Shared modal form used by both CreateSourceDialog and EditSourceDialog.
@@ -27,6 +28,7 @@ import { toFieldErrors } from "@/lib/zod";
 type SourceFormDialogProps = {
   title: string;
   initialValues: SourceFormValues;
+  fallbackSystemOption?: SelectOption | null;
   isPending: boolean;
   error: Error | null;
   resetError: () => void;
@@ -37,6 +39,7 @@ type SourceFormDialogProps = {
 export function SourceFormDialog({
   title,
   initialValues,
+  fallbackSystemOption,
   isPending,
   error,
   resetError,
@@ -69,6 +72,8 @@ export function SourceFormDialog({
       return;
     }
 
+    setFormErrors({});
+
     try {
       await onSubmit(result.data);
       onClose();
@@ -96,6 +101,7 @@ export function SourceFormDialog({
               value={formValues.systemId}
               onChange={(value) => updateField("systemId", value)}
               error={formErrors.systemId}
+              fallbackOption={fallbackSystemOption}
             />
 
             <div className="grid grid-cols-2 gap-3">
@@ -121,6 +127,7 @@ export function SourceFormDialog({
                 label="Original Name"
                 name="nameOriginal"
                 placeholder="Enter original name"
+                error={formErrors.nameOriginal}
                 value={formValues.nameOriginal}
                 onChange={handleChange}
               />
@@ -128,6 +135,7 @@ export function SourceFormDialog({
                 label="Translated Name"
                 name="nameTranslated"
                 placeholder="Enter translated name"
+                error={formErrors.nameTranslated}
                 value={formValues.nameTranslated}
                 onChange={handleChange}
               />
@@ -138,6 +146,7 @@ export function SourceFormDialog({
                 label="Topic"
                 name="topic"
                 placeholder="Enter topic"
+                error={formErrors.topic}
                 value={formValues.topic}
                 onChange={handleChange}
               />
@@ -145,6 +154,7 @@ export function SourceFormDialog({
                 label="Niche"
                 name="niche"
                 placeholder="Enter niche"
+                error={formErrors.niche}
                 value={formValues.niche}
                 onChange={handleChange}
               />
@@ -155,6 +165,7 @@ export function SourceFormDialog({
               name="note"
               placeholder="Enter note"
               rows={4}
+              error={formErrors.note}
               value={formValues.note}
               onChange={handleChange}
             />

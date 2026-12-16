@@ -15,7 +15,9 @@ import { queryKeys } from "@/lib/queryKeys";
 
 export function useInvalidateSources() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+  };
 }
 
 export function useSourcesQuery(tableState: TableState) {
@@ -47,10 +49,16 @@ export function useUpdateSource() {
 }
 
 export function useDeleteSources() {
-  const invalidateSources = useInvalidateSources();
+  const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: deleteSources,
-    onSuccess: invalidateSources,
+    mutationFn: ({ ids }: { ids: string[]; refetch?: boolean }) =>
+      deleteSources({ ids }),
+    onSuccess: (_data, { refetch = true }) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.sources,
+        refetchType: refetch ? "active" : "none",
+      });
+    },
   });
 }

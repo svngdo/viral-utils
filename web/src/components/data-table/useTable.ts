@@ -94,35 +94,21 @@ export function useTable<TData, TMeta>({
    * Sorting
    * */
   function toggleSorting(sortId: ColumnSort["id"]) {
-    // Check if sorting key exists
     setSorting((prev) => {
       const existing = prev.find((sort) => sort.id === sortId);
 
       // Unsorted -> Ascending
       if (!existing) {
-        return [
-          ...prev,
-          {
-            id: sortId,
-            desc: false,
-          },
-        ];
+        return [{ id: sortId, desc: false }];
       }
 
       // Ascending -> Descending
       if (!existing.desc) {
-        return prev.map((sort) =>
-          sort.id === sortId
-            ? {
-                ...sort,
-                desc: true,
-              }
-            : sort,
-        );
+        return [{ id: sortId, desc: true }];
       }
 
       // Descending -> Unsorted
-      return prev.filter((sort) => sort.id !== sortId);
+      return [];
     });
 
     setPageIndex(0);
