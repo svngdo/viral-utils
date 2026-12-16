@@ -15,7 +15,9 @@ import { queryKeys } from "@/lib/queryKeys";
 
 export function useInvalidateSources() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+  };
 }
 
 export function useSourcesQuery(tableState: TableState) {

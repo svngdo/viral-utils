@@ -1,6 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated
+from urllib.parse import quote
 
 from pydantic import UUID4, StringConstraints, computed_field, field_validator
 
@@ -45,7 +46,9 @@ class Source(BaseSchema):
     @computed_field
     @property
     def url(self) -> str:
-        return PLATFORM_URL_TEMPLATES[self.platform].format(self.external_id)
+        return PLATFORM_URL_TEMPLATES[self.platform].format(
+            quote(self.external_id, safe="")
+        )
 
 
 class SourceRequest(BaseSchema):

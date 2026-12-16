@@ -1,7 +1,12 @@
+import sqlite3
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
+
+from src.sources import service as sources_service
 
 
 @pytest.mark.parametrize(
@@ -256,3 +261,45 @@ def test_list_sources_uses_query_param_defaults_and_handles_out_of_range_offset(
     past_end = client.get("/sources", params={"offset": 10})
     assert past_end.status_code == 200, past_end.text
     assert past_end.json() == {"pageItems": [], "totalItems": 2}
+
+
+def test_source_url_percent_encodes_external_id(client: TestClient):
+    created = client.post(
+        "/sources",
+        json={"platform": "tiktok", "externalId": "user/name?a=1#frag"},
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["url"] == "https://tiktok.com/@user%2Fname%3Fa%3D1%23frag"
+
+
+def test_source_create_and_patch_fk_violation_returns_404(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    fk_error = IntegrityError(
+        "INSERT",
+        {},
+        SimpleNamespace(sqlite_errorcode=sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY),
+    )
+
+    async def raise_fk(*args, **kwargs):
+        raise fk_error
+
+    monkeypatch.setattr(sources_service, "create_source", raise_fk)
+    create_res = client.post(
+        "/sources",
+        json={
+            "systemId": str(uuid4()),
+            "platform": "youtube",
+            "externalId": "UC_fk_race",
+        },
+    )
+    assert create_res.status_code == 404
+    assert create_res.json()["error"]["code"] == "SYSTEM_NOT_FOUND"
+
+    monkeypatch.setattr(sources_service, "update_source", raise_fk)
+    patch_res = client.patch(
+        f"/sources/{uuid4()}",
+        json={"systemId": str(uuid4())},
+    )
+    assert patch_res.status_code == 404
+    assert patch_res.json()["error"]["code"] == "SYSTEM_NOT_FOUND"

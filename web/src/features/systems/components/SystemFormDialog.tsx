@@ -60,6 +60,8 @@ export function SystemFormDialog({
       return;
     }
 
+    setFormErrors({});
+
     try {
       await onSubmit(result.data);
       onClose();

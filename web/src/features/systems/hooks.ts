@@ -16,14 +16,16 @@ import { queryKeys } from "@/lib/queryKeys";
 
 export function useInvalidateSystems() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.systems });
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.systems });
+  };
 }
 
 function useInvalidateSystemsAndSources() {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.systems });
-    queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.systems });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
   };
 }
 

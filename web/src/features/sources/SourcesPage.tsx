@@ -23,7 +23,7 @@ import type { Source } from "@/features/sources/schemas";
 
 export function SourcesPage() {
   const tableState = useTableState();
-  const { data, isPending, isFetching, error } = useSourcesQuery(tableState);
+  const { data, isPending, isFetching, error, refetch } = useSourcesQuery(tableState);
   const invalidateSources = useInvalidateSources();
   const dialogs = useSourceDialogs();
 
@@ -55,28 +55,35 @@ export function SourcesPage() {
       <PageHeader>
         <PageTitle>Sources</PageTitle>
         <PageActions>
-          {!error && (
-            <Button variant="default" onClick={dialogs.openCreate}>
-              Add Source
-            </Button>
-          )}
+          <Button variant="default" onClick={dialogs.openCreate}>
+            Add Source
+          </Button>
         </PageActions>
       </PageHeader>
 
       <PageContent>
+        <SourcesToolbar
+          search={table.search}
+          onSearchChange={table.setSearch}
+          selectedCount={table.selectedIds.length}
+          onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
+          onReload={handleReload}
+          isReloading={isFetching}
+        />
+
         {error ? (
-          <span>Error: {error.message}</span>
+          <div className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <span>Failed to load sources: {error.message}</span>
+            <Button
+              variant="outline"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              Retry
+            </Button>
+          </div>
         ) : (
           <>
-            <SourcesToolbar
-              search={table.search}
-              onSearchChange={table.setSearch}
-              selectedCount={table.selectedIds.length}
-              onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
-              onReload={handleReload}
-              isReloading={isFetching}
-            />
-
             <DataTable
               table={table}
               columns={columns}

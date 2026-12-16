@@ -12,7 +12,10 @@ export function DataTablePagination<TData, TMeta>({
   pageSizes?: number[];
   disabled?: boolean;
 }) {
-  const start = table.totalItems === 0 ? 0 : table.pageIndex * table.pageSize + 1;
+  const start =
+    table.totalItems === 0
+      ? 0
+      : Math.min(table.pageIndex * table.pageSize + 1, table.totalItems);
   const end = Math.min((table.pageIndex + 1) * table.pageSize, table.totalItems);
 
   return (

@@ -77,9 +77,8 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     return undefined as T;
   }
 
-  const result = await response.json().catch(() => null);
-
   if (!response.ok) {
+    const result = (await response.json().catch(() => null)) as ErrorBody | null;
     throw new ApiError(getErrorMessage(result, response.status), {
       status: response.status,
       code: typeof result?.error?.code === "string" ? result.error.code : undefined,
@@ -87,5 +86,16 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     });
   }
 
-  return result as T;
+  const text = await response.text();
+  if (!text) {
+    return undefined as T;
+  }
+
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new ApiError("Invalid JSON response from server", {
+      status: response.status,
+    });
+  }
 }

@@ -30,6 +30,15 @@ def is_unique_violation(exc: IntegrityError) -> bool:
     )
 
 
+def is_foreign_key_violation(exc: IntegrityError) -> bool:
+    orig = exc.orig
+    return (
+        getattr(orig, "sqlite_errorcode", None) == sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY
+        or getattr(orig, "sqlstate", None) == "23503"
+        or getattr(orig, "pgcode", None) == "23503"
+    )
+
+
 async def get_db() -> AsyncGenerator[AsyncConnection]:
     async with engine.begin() as conn:
         yield conn

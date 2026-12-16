@@ -21,11 +21,9 @@ import { SystemsToolbar } from "@/features/systems/components/SystemsToolbar";
 import { useInvalidateSystems, useSystemsQuery } from "@/features/systems/hooks";
 import type { System } from "@/features/systems/schemas";
 
-const DEFAULT_SORTING = [{ id: "updatedAt", desc: true }];
-
 export function SystemsPage() {
-  const tableState = useTableState({ defaultSorting: DEFAULT_SORTING });
-  const { data, isPending, isFetching, error } = useSystemsQuery(tableState);
+  const tableState = useTableState();
+  const { data, isPending, isFetching, error, refetch } = useSystemsQuery(tableState);
   const invalidateSystems = useInvalidateSystems();
   const dialogs = useSystemDialogs();
 
@@ -57,28 +55,35 @@ export function SystemsPage() {
       <PageHeader>
         <PageTitle>Systems</PageTitle>
         <PageActions>
-          {!error && (
-            <Button variant="default" onClick={dialogs.openCreate}>
-              Add System
-            </Button>
-          )}
+          <Button variant="default" onClick={dialogs.openCreate}>
+            Add System
+          </Button>
         </PageActions>
       </PageHeader>
 
       <PageContent>
+        <SystemsToolbar
+          search={table.search}
+          onSearchChange={table.setSearch}
+          selectedCount={table.selectedIds.length}
+          onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
+          onReload={handleReload}
+          isReloading={isFetching}
+        />
+
         {error ? (
-          <span>Error: {error.message}</span>
+          <div className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <span>Failed to load systems: {error.message}</span>
+            <Button
+              variant="outline"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              Retry
+            </Button>
+          </div>
         ) : (
           <>
-            <SystemsToolbar
-              search={table.search}
-              onSearchChange={table.setSearch}
-              selectedCount={table.selectedIds.length}
-              onDeleteSelected={() => dialogs.openDelete(table.selectedIds)}
-              onReload={handleReload}
-              isReloading={isFetching}
-            />
-
             <DataTable
               table={table}
               columns={columns}

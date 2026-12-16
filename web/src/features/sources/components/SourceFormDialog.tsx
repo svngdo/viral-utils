@@ -69,6 +69,8 @@ export function SourceFormDialog({
       return;
     }
 
+    setFormErrors({});
+
     try {
       await onSubmit(result.data);
       onClose();
@@ -121,6 +123,7 @@ export function SourceFormDialog({
                 label="Original Name"
                 name="nameOriginal"
                 placeholder="Enter original name"
+                error={formErrors.nameOriginal}
                 value={formValues.nameOriginal}
                 onChange={handleChange}
               />
@@ -128,6 +131,7 @@ export function SourceFormDialog({
                 label="Translated Name"
                 name="nameTranslated"
                 placeholder="Enter translated name"
+                error={formErrors.nameTranslated}
                 value={formValues.nameTranslated}
                 onChange={handleChange}
               />
@@ -138,6 +142,7 @@ export function SourceFormDialog({
                 label="Topic"
                 name="topic"
                 placeholder="Enter topic"
+                error={formErrors.topic}
                 value={formValues.topic}
                 onChange={handleChange}
               />
@@ -145,6 +150,7 @@ export function SourceFormDialog({
                 label="Niche"
                 name="niche"
                 placeholder="Enter niche"
+                error={formErrors.niche}
                 value={formValues.niche}
                 onChange={handleChange}
               />
@@ -155,6 +161,7 @@ export function SourceFormDialog({
               name="note"
               placeholder="Enter note"
               rows={4}
+              error={formErrors.note}
               value={formValues.note}
               onChange={handleChange}
             />
