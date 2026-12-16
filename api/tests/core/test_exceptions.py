@@ -9,14 +9,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 
 from src.core.exceptions import (
-    catch_unhandled_exceptions,
     register_exception_handlers,
+    register_exception_middleware,
 )
 
 
 def test_unhandled_500_response_includes_cors_headers():
     test_app = FastAPI()
-    test_app.middleware("http")(catch_unhandled_exceptions)
+    register_exception_middleware(test_app)
     test_app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:3000"],

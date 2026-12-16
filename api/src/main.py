@@ -6,8 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.core.config import get_settings
 from src.core.database import engine
 from src.core.exceptions import (
-    catch_unhandled_exceptions,
     register_exception_handlers,
+    register_exception_middleware,
 )
 from src.sources.router import router as sources_router
 from src.systems.router import router as systems_router
@@ -26,7 +26,7 @@ settings = get_settings()
 app = FastAPI(lifespan=lifespan)
 
 # Registered before CORSMiddleware so it runs inside CORS and 500 responses still get CORS headers.
-app.middleware("http")(catch_unhandled_exceptions)
+register_exception_middleware(app)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

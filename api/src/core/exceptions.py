@@ -56,18 +56,20 @@ def _error_response(
     )
 
 
-async def catch_unhandled_exceptions(request: Request, call_next):
-    try:
-        return await call_next(request)
-    except Exception:
-        logger.exception(
-            "Unhandled exception on %s %s", request.method, request.url.path
-        )
-        return _error_response(
-            status.HTTP_500_INTERNAL_SERVER_ERROR,
-            "INTERNAL_SERVER_ERROR",
-            "Internal server error",
-        )
+def register_exception_middleware(app: FastAPI) -> None:
+    @app.middleware("http")
+    async def catch_unhandled_exceptions(request: Request, call_next):
+        try:
+            return await call_next(request)
+        except Exception:
+            logger.exception(
+                "Unhandled exception on %s %s", request.method, request.url.path
+            )
+            return _error_response(
+                status.HTTP_500_INTERNAL_SERVER_ERROR,
+                "INTERNAL_SERVER_ERROR",
+                "Internal server error",
+            )
 
 
 _VALIDATION_MESSAGES: dict[str, str] = {
